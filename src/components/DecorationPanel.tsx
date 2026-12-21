@@ -42,8 +42,6 @@ export function DecorationPanel({
 
   if (!open) return null;
 
-  const isDark = THEME_STYLES[decoration.theme].isDark;
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -57,29 +55,22 @@ export function DecorationPanel({
   };
 
   return (
-    <aside
-      className={`w-80 shrink-0 border-l h-full overflow-y-auto p-5 space-y-6 ${
-        isDark
-          ? 'bg-stone-900 border-stone-800 text-stone-100'
-          : 'bg-white border-stone-200 text-stone-900'
-      }`}
-    >
+    <aside className="w-76 shrink-0 border-l border-line bg-sidebar text-ink h-full overflow-y-auto p-5 space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">Decorate Page</h2>
+        <h2 className="font-semibold text-sm text-ink">Page style</h2>
         <button
           type="button"
+          aria-label="Close style panel"
           onClick={onClose}
-          className="p-1 rounded hover:bg-stone-500/15"
+          className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Page Theme */}
+      {/* Paper Theme */}
       <section className="space-y-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-          Paper Theme
-        </div>
+        <div className="text-xs font-medium text-ink-subtle">Paper theme</div>
         <div className="grid grid-cols-1 gap-1.5">
           {PAGE_THEMES.map((themeKey) => {
             const t = THEME_STYLES[themeKey];
@@ -89,15 +80,13 @@ export function DecorationPanel({
                 key={themeKey}
                 type="button"
                 onClick={() => onChange({ ...decoration, theme: themeKey })}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                   active
-                    ? 'border-amber-500 ring-1 ring-amber-500'
-                    : isDark
-                      ? 'border-stone-800 hover:border-stone-700'
-                      : 'border-stone-200 hover:border-stone-300'
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-line bg-canvas text-ink-muted hover:text-ink hover:bg-surface-hover'
                 }`}
               >
-                <span className={`w-5 h-5 rounded-full border ${t.swatch}`} />
+                <span className={`w-4 h-4 rounded-full border ${t.swatch}`} />
                 <span>{t.label}</span>
               </button>
             );
@@ -106,9 +95,9 @@ export function DecorationPanel({
       </section>
 
       {/* Typography & Width */}
-      <section className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-          Typography & Layout
+      <section className="space-y-2.5">
+        <div className="text-xs font-medium text-ink-subtle">
+          Typography &amp; width
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {PAGE_FONTS.map((font) => (
@@ -116,14 +105,12 @@ export function DecorationPanel({
               key={font}
               type="button"
               onClick={() => onChange({ ...decoration, font })}
-              className={`py-2 px-2 rounded-lg border text-xs transition-all ${
+              className={`py-2 px-2 rounded-lg border text-xs transition-colors ${
                 FONT_CLASSES[font].className
               } ${
                 decoration.font === font
-                  ? 'border-amber-500 ring-1 ring-amber-500 font-semibold'
-                  : isDark
-                    ? 'border-stone-800 hover:border-stone-700'
-                    : 'border-stone-200 hover:border-stone-300'
+                  ? 'border-accent bg-accent-soft text-accent font-semibold'
+                  : 'border-line bg-canvas text-ink-muted hover:text-ink'
               }`}
             >
               <div className="text-base leading-none mb-1">Ag</div>
@@ -138,15 +125,13 @@ export function DecorationPanel({
               key={width}
               type="button"
               onClick={() => onChange({ ...decoration, width })}
-              className={`py-1.5 px-3 rounded-lg border text-xs capitalize ${
+              className={`py-1.5 px-3 rounded-lg border text-xs capitalize transition-colors ${
                 decoration.width === width
-                  ? 'border-amber-500 ring-1 ring-amber-500 font-semibold'
-                  : isDark
-                    ? 'border-stone-800 hover:border-stone-700'
-                    : 'border-stone-200 hover:border-stone-300'
+                  ? 'border-accent bg-accent-soft text-accent font-medium'
+                  : 'border-line bg-canvas text-ink-muted hover:text-ink'
               }`}
             >
-              {width} width
+              {width}
             </button>
           ))}
         </div>
@@ -155,16 +140,14 @@ export function DecorationPanel({
       {/* Cover Banner */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-            Cover Banner
-          </span>
+          <span className="text-xs font-medium text-ink-subtle">Cover</span>
           {decoration.cover.type !== 'none' && (
             <button
               type="button"
               onClick={() =>
                 onChange({ ...decoration, cover: { type: 'none' } })
               }
-              className="text-[11px] text-rose-500 hover:underline"
+              className="text-xs text-danger hover:underline"
             >
               Remove
             </button>
@@ -182,14 +165,10 @@ export function DecorationPanel({
           type="button"
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
-          className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-dashed text-xs font-medium transition-colors ${
-            isDark
-              ? 'border-stone-700 hover:bg-stone-800'
-              : 'border-stone-300 hover:bg-stone-50'
-          }`}
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-dashed border-line-strong hover:border-accent hover:bg-surface-hover text-xs font-medium text-ink-muted hover:text-ink transition-colors"
         >
           <ImagePlus className="w-3.5 h-3.5" />
-          <span>{uploading ? 'Uploading to /media/...' : 'Upload Cover Image'}</span>
+          <span>{uploading ? 'Uploading...' : 'Upload cover image'}</span>
         </button>
 
         <div className="grid grid-cols-3 gap-1.5">
@@ -198,17 +177,18 @@ export function DecorationPanel({
               key={g.name}
               type="button"
               title={g.name}
+              aria-label={`Cover ${g.name}`}
               onClick={() =>
                 onChange({
                   ...decoration,
                   cover: { type: 'gradient', value: g.value },
                 })
               }
-              className={`h-10 rounded-lg bg-gradient-to-r ${g.value} border ${
+              className={`h-9 rounded-lg bg-gradient-to-r ${g.value} border ${
                 decoration.cover.type === 'gradient' &&
                 decoration.cover.value === g.value
-                  ? 'border-amber-500 ring-2 ring-amber-500'
-                  : 'border-black/10'
+                  ? 'border-accent ring-2 ring-accent'
+                  : 'border-line'
               }`}
             />
           ))}
@@ -220,6 +200,7 @@ export function DecorationPanel({
               key={s.name}
               type="button"
               title={s.name}
+              aria-label={`Solid cover ${s.name}`}
               onClick={() =>
                 onChange({
                   ...decoration,
@@ -229,8 +210,8 @@ export function DecorationPanel({
               className={`h-7 rounded-md ${s.value} border ${
                 decoration.cover.type === 'solid' &&
                 decoration.cover.value === s.value
-                  ? 'border-amber-500 ring-2 ring-amber-500'
-                  : 'border-black/10'
+                  ? 'border-accent ring-2 ring-accent'
+                  : 'border-line'
               }`}
             />
           ))}
@@ -239,17 +220,15 @@ export function DecorationPanel({
 
       {/* Icon */}
       <section className="space-y-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-          Page Icon
-        </div>
+        <div className="text-xs font-medium text-ink-subtle">Icon</div>
         <div className="grid grid-cols-8 gap-1">
           {ICON_PRESETS.map((emoji) => (
             <button
               key={emoji}
               type="button"
               onClick={() => onChange({ ...decoration, icon: emoji })}
-              className={`text-lg p-1 rounded hover:bg-stone-500/15 ${
-                decoration.icon === emoji ? 'bg-amber-500/20' : ''
+              className={`text-lg p-1 rounded-md hover:bg-surface-hover transition-colors ${
+                decoration.icon === emoji ? 'bg-accent-soft' : ''
               }`}
             >
               {emoji}
@@ -261,14 +240,12 @@ export function DecorationPanel({
       {/* Mood */}
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-            Journal Mood
-          </span>
+          <span className="text-xs font-medium text-ink-subtle">Mood</span>
           {decoration.mood && (
             <button
               type="button"
               onClick={() => onChange({ ...decoration, mood: null })}
-              className="text-[11px] text-stone-400 hover:underline"
+              className="text-xs text-ink-subtle hover:text-ink hover:underline"
             >
               Clear
             </button>
@@ -282,12 +259,10 @@ export function DecorationPanel({
                 key={mood}
                 type="button"
                 onClick={() => onChange({ ...decoration, mood })}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs transition-colors ${
                   active
-                    ? 'border-amber-500 bg-amber-500/15 font-medium'
-                    : isDark
-                      ? 'border-stone-800 hover:border-stone-700'
-                      : 'border-stone-200 hover:border-stone-300'
+                    ? 'border-accent bg-accent-soft text-accent font-medium'
+                    : 'border-line bg-canvas text-ink-muted hover:text-ink'
                 }`}
               >
                 <span>{MOOD_META[mood].emoji}</span>
@@ -298,51 +273,52 @@ export function DecorationPanel({
         </div>
       </section>
 
-      {/* Registered Media in SQLite */}
+      {/* Page Media */}
       <section className="space-y-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-          Page Media ({media.length})
+        <div className="text-xs font-medium text-ink-subtle">
+          Page media ({media.length})
         </div>
         {media.length === 0 ? (
-          <p className="text-xs text-stone-400">
-            Uploaded cover & inline images appear here with their{' '}
-            <code>/media/&lt;id&gt;/</code> paths registered in SQLite.
+          <p className="text-xs text-ink-subtle leading-relaxed">
+            Uploaded cover and inline images appear here.
           </p>
         ) : (
           <div className="space-y-2">
             {media.map((item) => (
               <div
                 key={item.id}
-                className={`flex items-center gap-2 p-2 rounded-lg border text-xs ${
-                  isDark ? 'border-stone-800 bg-stone-950' : 'border-stone-200 bg-stone-50'
-                }`}
+                className="flex items-center gap-2 p-2 rounded-lg border border-line bg-canvas text-xs"
               >
                 {item.mimeType.startsWith('image/') && (
                   <img
                     src={item.storagePath}
                     alt={item.filename}
-                    className="w-9 h-9 rounded object-cover shrink-0"
+                    className="w-8 h-8 rounded object-cover shrink-0"
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{item.filename}</div>
-                  <div className="truncate text-[10px] text-stone-400 font-mono">
+                  <div className="truncate font-medium text-ink">
+                    {item.filename}
+                  </div>
+                  <div className="truncate text-[10px] text-ink-subtle font-mono">
                     {item.storagePath}
                   </div>
                 </div>
                 <button
                   type="button"
+                  aria-label="Copy media path"
                   title="Copy path"
                   onClick={() => navigator.clipboard.writeText(item.storagePath)}
-                  className="p-1 rounded hover:bg-stone-500/15 text-stone-400"
+                  className="p-1 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Delete media"
                   title="Delete media"
                   onClick={() => onDeleteMedia(item.id)}
-                  className="p-1 rounded hover:bg-rose-500/15 text-stone-400 hover:text-rose-500"
+                  className="p-1 rounded hover:bg-danger-soft text-ink-subtle hover:text-danger"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

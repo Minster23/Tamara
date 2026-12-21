@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Braces,
-  CheckCircle2,
+  Check,
   ChevronRight,
   FilePlus2,
   Loader2,
@@ -39,7 +39,7 @@ import { DecorationPanel } from '../components/DecorationPanel';
 import { InlinePageAi } from '../components/InlinePageAi';
 import { JsonInspectorModal } from '../components/JsonInspectorModal';
 import { PageHeader } from '../components/PageHeader';
-import { FONT_CLASSES, THEME_STYLES } from '../theme';
+import { FONT_CLASSES } from '../theme';
 
 type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -102,7 +102,18 @@ export function JournalEditorPage({
     };
   }, [pageId, onThemeChange]);
 
-  // Compute breadcrumb chain from root -> ... -> current page
+  // Cmd/Ctrl + J focuses inline Page AI
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setAiFocusTrigger((n) => n + 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const breadcrumbs = useMemo(() => {
     if (!activePage) return [];
     const map = new Map(pages.map((p) => [p.id, p]));
@@ -123,7 +134,6 @@ export function JournalEditorPage({
     return chain;
   }, [activePage, pages]);
 
-  // Child pages of the current page (for page-in-page routing strip)
   const childPages = useMemo(() => {
     if (!activePage) return [];
     return pages.filter((p) => p.parentId === activePage.id);
@@ -237,7 +247,7 @@ export function JournalEditorPage({
     if (!activePage) return;
     try {
       const child = await createPage({
-        title: 'Untitled Sub-page',
+        title: 'Untitled sub-page',
         parentId: activePage.id,
         journalDate: new Date().toISOString().slice(0, 10),
         decoration: createDefaultDecoration(preferences),
@@ -298,46 +308,46 @@ export function JournalEditorPage({
     }));
   };
 
-  const theme = THEME_STYLES[activePage?.decoration.theme ?? 'default'];
   const fontClass = activePage
     ? FONT_CLASSES[activePage.decoration.font].className
     : 'font-sans';
 
   return (
-    <div className={`flex-1 flex min-w-0 h-full ${theme.pageBg} ${theme.text}`}>
+    <div className="flex-1 flex min-w-0 h-full bg-canvas text-ink">
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        {/* Top Bar with Nested Breadcrumbs */}
-        <header
-          className={`h-12 shrink-0 px-4 border-b flex items-center justify-between gap-3 ${theme.border} ${theme.pageBg}`}
-        >
+        {/* Quiet Single-Palette Top Bar */}
+        <header className="h-12 shrink-0 px-3 sm:px-4 border-b border-line bg-canvas flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
             <button
               type="button"
               onClick={onToggleSidebar}
+              aria-label="Toggle sidebar"
               title="Toggle sidebar"
-              className="p-1.5 rounded-md hover:bg-stone-500/15 shrink-0"
+              className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors shrink-0"
             >
               <PanelLeft className="w-4 h-4" />
             </button>
 
-            {/* Breadcrumbs */}
-            <nav className="flex items-center gap-1 text-xs sm:text-sm min-w-0 overflow-hidden">
+            <nav
+              aria-label="Page hierarchy"
+              className="flex items-center gap-1 text-xs sm:text-sm min-w-0 overflow-hidden"
+            >
               {breadcrumbs.map((crumb) => (
                 <div key={crumb.id} className="flex items-center gap-1 min-w-0">
                   <button
                     type="button"
                     onClick={() => navigate(`/page/${crumb.id}`)}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-stone-500/15 truncate max-w-[140px] ${theme.mutedText}`}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors truncate max-w-[130px]"
                   >
-                    <span>{crumb.icon}</span>
+                    <span aria-hidden="true">{crumb.icon}</span>
                     <span className="truncate">{crumb.title}</span>
                   </button>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
                 </div>
               ))}
               {activePage && (
-                <div className="flex items-center gap-1.5 font-medium truncate">
-                  <span>{activePage.decoration.icon}</span>
+                <div className="flex items-center gap-1.5 font-medium text-ink truncate">
+                  <span aria-hidden="true">{activePage.decoration.icon}</span>
                   <span className="truncate">
                     {activePage.title || 'Untitled'}
                   </span>
@@ -347,10 +357,8 @@ export function JournalEditorPage({
           </div>
 
           {activePage && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span
-                className={`hidden md:inline-flex items-center gap-1 text-xs mr-1 ${theme.mutedText}`}
-              >
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="hidden md:inline-flex items-center gap-1 text-xs text-ink-subtle mr-2">
                 {saveStatus === 'saving' && (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -359,31 +367,32 @@ export function JournalEditorPage({
                 )}
                 {saveStatus === 'saved' && (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <Check className="w-3.5 h-3.5 text-accent" />
                     <span>Saved</span>
                   </>
                 )}
                 {saveStatus === 'error' && (
-                  <span className="text-rose-500">Save error</span>
+                  <span className="text-danger">Save error</span>
                 )}
               </span>
 
               <button
                 type="button"
-                title="Toggle favorite"
+                aria-label="Toggle favorite"
+                title="Favorite"
                 onClick={() =>
                   mutateActivePage((prev) => ({
                     ...prev,
                     isFavorite: !prev.isFavorite,
                   }))
                 }
-                className="p-1.5 rounded-md hover:bg-stone-500/15"
+                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
               >
                 <Star
                   className={`w-4 h-4 ${
                     activePage.isFavorite
-                      ? 'text-amber-500 fill-amber-500'
-                      : theme.mutedText
+                      ? 'text-accent fill-accent'
+                      : 'text-ink-subtle'
                   }`}
                 />
               </button>
@@ -391,45 +400,43 @@ export function JournalEditorPage({
               <button
                 type="button"
                 onClick={() => setAiFocusTrigger((n) => n + 1)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  theme.isDark
-                    ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
-                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200/80'
-                }`}
+                title="Ask Page AI (Ctrl/Cmd + J)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Ask AI</span>
+                <Sparkles className="w-3.5 h-3.5 text-accent" />
+                <span className="hidden sm:inline">Ask AI</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setJsonModalOpen(true)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium hover:bg-stone-500/10 ${theme.border}`}
+                title="Inspect JSON"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
               >
                 <Braces className="w-3.5 h-3.5" />
-                <span>JSON</span>
+                <span className="hidden sm:inline">JSON</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDecorateOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                title="Decorate page"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   decorateOpen
-                    ? 'bg-amber-600 text-white'
-                    : theme.isDark
-                      ? 'bg-stone-800 hover:bg-stone-700 text-stone-100'
-                      : 'bg-stone-900 hover:bg-stone-800 text-white'
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface-hover'
                 }`}
               >
                 <Palette className="w-3.5 h-3.5" />
-                <span>Decorate</span>
+                <span className="hidden sm:inline">Style</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenSettings}
-                title="Settings & Preferences"
-                className="p-1.5 rounded-md hover:bg-stone-500/15"
+                aria-label="Open settings"
+                title="Settings"
+                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -438,12 +445,12 @@ export function JournalEditorPage({
         </header>
 
         {errorMsg && (
-          <div className="px-4 py-2 bg-rose-500/15 border-b border-rose-500/30 text-rose-600 text-xs flex items-center justify-between">
+          <div className="px-4 py-2 bg-danger-soft border-b border-line text-danger text-xs flex items-center justify-between">
             <span>{errorMsg}</span>
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
-              className="underline"
+              className="underline font-medium"
             >
               Dismiss
             </button>
@@ -453,8 +460,8 @@ export function JournalEditorPage({
         {/* Editor Canvas */}
         <main className={`flex-1 overflow-y-auto ${fontClass}`}>
           {loading ? (
-            <div className="h-full flex items-center justify-center text-sm text-stone-400">
-              <Loader2 className="w-5 h-5 animate-spin mr-2" />
+            <div className="h-full flex items-center justify-center text-sm text-ink-muted">
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
               Loading...
             </div>
           ) : activePage ? (
@@ -477,11 +484,11 @@ export function JournalEditorPage({
               <div
                 className={`mx-auto px-6 sm:px-12 ${
                   activePage.decoration.width === 'wide'
-                    ? 'max-w-5xl'
-                    : 'max-w-3xl'
+                    ? 'max-w-[960px]'
+                    : 'max-w-[700px]'
                 }`}
               >
-                {/* Inline Per-Page AI Assistant (scoped to this page's context) */}
+                {/* Quiet Collapsible Per-Page AI */}
                 <InlinePageAi
                   page={activePage}
                   aiRefreshTick={aiRefreshTick}
@@ -491,17 +498,17 @@ export function JournalEditorPage({
                   onInsertCallout={handleInsertAiCallout}
                 />
 
-                {/* Child Sub-pages Quick Strip */}
+                {/* Child Sub-pages Strip */}
                 {childPages.length > 0 && (
-                  <div className="mb-5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                  <div className="mb-6 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium text-ink-subtle">
                       <span>Sub-pages ({childPages.length})</span>
                       <button
                         type="button"
                         onClick={() => void handleCreateSubpage()}
-                        className="inline-flex items-center gap-1 hover:text-amber-600 normal-case font-medium"
+                        className="inline-flex items-center gap-1 hover:text-accent transition-colors"
                       >
-                        <FilePlus2 className="w-3 h-3" />
+                        <FilePlus2 className="w-3.5 h-3.5" />
                         <span>New sub-page</span>
                       </button>
                     </div>
@@ -511,15 +518,11 @@ export function JournalEditorPage({
                           key={child.id}
                           type="button"
                           onClick={() => navigate(`/page/${child.id}`)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-                            theme.isDark
-                              ? 'border-stone-800 bg-stone-900 hover:bg-stone-800'
-                              : 'border-stone-200 bg-stone-50 hover:bg-stone-100'
-                          }`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-surface/70 hover:bg-surface-hover text-xs font-medium text-ink transition-colors"
                         >
-                          <span>{child.decoration.icon}</span>
+                          <span aria-hidden="true">{child.decoration.icon}</span>
                           <span>{child.title || 'Untitled'}</span>
-                          <ChevronRight className="w-3 h-3 text-stone-400" />
+                          <ChevronRight className="w-3.5 h-3.5 text-ink-subtle" />
                         </button>
                       ))}
                     </div>
@@ -528,7 +531,6 @@ export function JournalEditorPage({
 
                 <BlockEditor
                   content={activePage.content}
-                  isDark={theme.isDark}
                   onChange={(content: PageContent) =>
                     mutateActivePage((prev) => ({ ...prev, content }))
                   }
@@ -539,14 +541,14 @@ export function JournalEditorPage({
               </div>
             </>
           ) : (
-            <div className="h-full flex items-center justify-center text-sm text-stone-400">
+            <div className="h-full flex items-center justify-center text-sm text-ink-muted">
               Page not found.
             </div>
           )}
         </main>
       </div>
 
-      {/* Right Drawer (Decoration only) & JSON Modal */}
+      {/* Right Decoration Panel & JSON Modal */}
       {activePage && (
         <>
           <DecorationPanel

@@ -1,0 +1,15 @@
+services:
+  tamara:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tamara
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    volumes:
+      - ./data:/app/data
+      - ./media:/app/media
+    restart: unless-stopped

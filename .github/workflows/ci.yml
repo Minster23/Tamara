@@ -1,0 +1,126 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ci:
+    name: Typecheck, Build & Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck client & server
+        run: npm run typecheck
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Run API, SQLite & Media smoke test
+        run: |
+          node -e "
+          import('node:child_process').then(async ({ spawn }) => {
+            const port = 3456;
+            const srv = spawn('node', ['dist-server/server/index.js'], {
+              env: { ...process.env, PORT: String(port), NODE_ENV: 'production' },
+              stdio: 'pipe'
+            });
+            await new Promise((resolve, reject) => {
+              const t = setTimeout(() => reject(new Error('Server start timeout')), 8000);
+              srv.stdout.on('data', (d) => {
+                if (d.toString().includes('Tamara API running')) { clearTimeout(t); resolve(); }
+              });
+              srv.stderr.on('data', (d) => process.stderr.write(d));
+            });
+            try {
+              const base = 'http://127.0.0.1:' + port;
+              const health = await (await fetch(base + '/api/health')).json();
+              if (!health.ok) throw new Error('Health check failed');
+
+              const created = await (await fetch(base + '/api/pages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: 'CI Smoke Test' })
+              })).json();
+              if (!created.page?.id) throw new Error('Page create failed');
+
+              const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+              const form = new FormData();
+              form.append('file', new Blob([png], { type: 'image/png' }), 'ci.png');
+              form.append('pageId', created.page.id);
+              const up = await (await fetch(base + '/api/media/upload', { method: 'POST', body: form })).json();
+              if (!up.media?.storagePath?.startsWith('/media/')) throw new Error('Media upload failed');
+
+              const served = await fetch(base + up.media.storagePath);
+              if (served.status !== 200) throw new Error('Media static serve failed');
+
+              const spa = await fetch(base + '/page/' + created.page.id);
+              if (spa.status !== 200) throw new Error('SPA fallback failed');
+
+              await fetch(base + '/api/media/' + up.media.id, { method: 'DELETE' });
+              await fetch(base + '/api/pages/' + created.page.id, { method: 'DELETE' });
+              console.log('CI smoke test passed!');
+            } finally {
+              srv.kill();
+            }
+          });
+          "
+
+  docker:
+    name: Build & Publish Docker Image
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

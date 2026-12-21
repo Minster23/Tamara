@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-server/
+data/
+media/
+.git/
+.github/
+.agents/
+skills-lock.json
+*.log
+.DS_Store

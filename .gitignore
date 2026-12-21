@@ -6,4 +6,6 @@ data/*.db-wal
 data/*.db-shm
 media/*
 !media/.gitkeep
+__pycache__/
+*.pyc
 .DS_Store

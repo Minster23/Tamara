@@ -23,7 +23,6 @@ import {
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { JournalEditorPage } from './pages/JournalEditorPage';
-import { THEME_STYLES } from './theme';
 
 export function App() {
   const navigate = useNavigate();
@@ -32,7 +31,9 @@ export function App() {
   const [pages, setPages] = useState<JournalPageSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiRefreshTick, setAiRefreshTick] = useState(0);
   const [editorTheme, setEditorTheme] = useState<PageTheme>('default');
@@ -50,7 +51,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void getPreferences().then(setPreferences).catch(() => {});
+    void getPreferences()
+      .then((p) => {
+        setPreferences(p);
+        setEditorTheme(p.defaultTheme);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -62,7 +68,7 @@ export function App() {
 
   const handleCreatePage = async (parentId: PageId | null = null) => {
     const created = await createPage({
-      title: parentId ? 'Untitled Sub-page' : 'Untitled Page',
+      title: parentId ? 'Untitled sub-page' : 'Untitled',
       parentId,
       journalDate: new Date().toISOString().slice(0, 10),
       decoration: createDefaultDecoration(preferences),
@@ -84,21 +90,36 @@ export function App() {
     setPages((prev) => prev.map((p) => (p.id === summary.id ? summary : p)));
   }, []);
 
-  const isDarkSidebar = THEME_STYLES[editorTheme].isDark;
   const firstPage = pages.find((p) => !p.parentId) ?? pages[0];
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden">
+    <div
+      data-theme={editorTheme}
+      className="h-screen w-screen flex overflow-hidden bg-canvas text-ink transition-colors duration-200"
+    >
+      {/* Mobile backdrop when sidebar is open on small screens */}
       {sidebarOpen && (
-        <Sidebar
-          pages={pages}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onCreatePage={(parentId) => void handleCreatePage(parentId ?? null)}
-          onDeletePage={(id) => void handleDeletePage(id)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          isDark={isDarkSidebar}
+        <div
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/30 md:hidden animate-fade-in"
         />
+      )}
+
+      {sidebarOpen && (
+        <div className="fixed inset-y-0 left-0 z-40 md:static md:z-auto h-full">
+          <Sidebar
+            pages={pages}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onCreatePage={(parentId) => void handleCreatePage(parentId ?? null)}
+            onDeletePage={(id) => void handleDeletePage(id)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onCloseMobile={() => {
+              if (window.innerWidth < 768) setSidebarOpen(false);
+            }}
+          />
+        </div>
       )}
 
       <Routes>
@@ -106,22 +127,29 @@ export function App() {
           path="/"
           element={
             !loaded ? (
-              <div className="flex-1 flex items-center justify-center text-sm text-stone-400">
-                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+              <div className="flex-1 flex items-center justify-center text-sm text-ink-muted">
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
                 Loading Tamara...
               </div>
             ) : firstPage ? (
               <Navigate to={`/page/${firstPage.id}`} replace />
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center gap-3 text-stone-500">
-                <p className="text-sm">No pages in Tamara yet.</p>
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 text-ink-muted px-6 text-center">
+                <div className="space-y-1">
+                  <p className="text-base font-medium text-ink">
+                    Your journal is empty
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    Create your first page to begin writing.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => void handleCreatePage(null)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-stone-900 text-white text-xs font-medium hover:bg-stone-800"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-sm font-medium transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create Your First Page</span>
+                  <Plus className="w-4 h-4" />
+                  <span>New page</span>
                 </button>
               </div>
             )

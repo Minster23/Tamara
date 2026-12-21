@@ -100,7 +100,13 @@ export function SettingsModal({
     });
     void getPreferences().then(setPrefs);
     void listMedia().then(setMedia);
-  }, [open, initialTab]);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, initialTab, onClose]);
 
   if (!open) return null;
 
@@ -133,7 +139,7 @@ export function SettingsModal({
       setAiNotice('Saved');
       onAiConfigSaved?.(updated);
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Failed to save AI settings');
+      setAiError(err instanceof Error ? err.message : 'Failed to save settings');
     } finally {
       setSavingAi(false);
     }
@@ -229,75 +235,78 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tamara Settings"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl h-[82vh] max-h-[680px] rounded-2xl bg-white text-stone-900 border border-stone-200 shadow-2xl overflow-hidden flex"
+        className="w-full max-w-3xl h-[82vh] max-h-[660px] rounded-2xl bg-elevated text-ink border border-line shadow-2xl overflow-hidden flex flex-col sm:flex-row animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left Settings Nav */}
-        <aside className="w-52 shrink-0 bg-stone-50 border-r border-stone-200 p-4 flex flex-col justify-between">
-          <div className="space-y-1">
-            <div className="px-2.5 pb-2 text-xs font-bold uppercase tracking-wider text-stone-400">
-              Tamara Settings
+        <aside className="sm:w-52 shrink-0 bg-sidebar border-b sm:border-b-0 sm:border-r border-line p-3.5 flex sm:flex-col justify-between gap-2">
+          <div className="flex sm:flex-col gap-1 overflow-x-auto">
+            <div className="hidden sm:block px-2.5 pb-2 text-xs font-semibold text-ink-subtle">
+              Settings
             </div>
             <button
               type="button"
               onClick={() => setTab('ai')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 tab === 'ai'
-                  ? 'bg-stone-200/90 text-stone-900'
-                  : 'text-stone-600 hover:bg-stone-200/50'
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-muted hover:bg-surface-hover hover:text-ink'
               }`}
             >
-              <Sparkles className="w-4 h-4 text-amber-600" />
-              <span>AI Providers (BYOK)</span>
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>AI Providers</span>
             </button>
             <button
               type="button"
               onClick={() => setTab('preferences')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 tab === 'preferences'
-                  ? 'bg-stone-200/90 text-stone-900'
-                  : 'text-stone-600 hover:bg-stone-200/50'
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-muted hover:bg-surface-hover hover:text-ink'
               }`}
             >
-              <Sliders className="w-4 h-4 text-stone-500" />
+              <Sliders className="w-4 h-4 shrink-0" />
               <span>Preferences</span>
             </button>
             <button
               type="button"
               onClick={() => setTab('media')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 tab === 'media'
-                  ? 'bg-stone-200/90 text-stone-900'
-                  : 'text-stone-600 hover:bg-stone-200/50'
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-muted hover:bg-surface-hover hover:text-ink'
               }`}
             >
-              <ImageIcon className="w-4 h-4 text-stone-500" />
-              <span>Media Library</span>
+              <ImageIcon className="w-4 h-4 shrink-0" />
+              <span>Media library</span>
             </button>
           </div>
 
-          <div className="px-2.5 text-[11px] text-stone-400 space-y-0.5">
-            <div className="font-medium text-stone-500">Tamara</div>
-            <div>Local JSON + /media/id/</div>
+          <div className="hidden sm:block px-2.5 text-[11px] text-ink-subtle">
+            Tamara
           </div>
         </aside>
 
         {/* Right Content Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">
-              {tab === 'ai' && 'AI Providers (Bring Your Own Key)'}
-              {tab === 'preferences' && 'Page & Editor Preferences'}
-              {tab === 'media' && 'Media Library (/media/<id>/)'}
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+          <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink">
+              {tab === 'ai' && 'AI providers (BYOK)'}
+              {tab === 'preferences' && 'Page & editor preferences'}
+              {tab === 'media' && 'Media library'}
             </h2>
             <button
               type="button"
+              aria-label="Close settings"
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500"
+              className="p-1.5 rounded-lg hover:bg-surface-hover text-ink-muted hover:text-ink transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -307,10 +316,9 @@ export function SettingsModal({
             {/* TAB 1: BYOK AI */}
             {tab === 'ai' && (
               <form onSubmit={handleSaveAi} className="space-y-5">
-                {/* Provider selector pills */}
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-stone-700">
-                    Select AI Provider
+                  <label className="text-xs font-medium text-ink-muted">
+                    Provider
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {AI_PROVIDERS.map((p) => (
@@ -318,10 +326,10 @@ export function SettingsModal({
                         key={p}
                         type="button"
                         onClick={() => void handleSelectProvider(p)}
-                        className={`px-3 py-2 rounded-xl border text-left text-xs font-medium transition-all ${
+                        className={`px-3 py-2 rounded-lg border text-left text-xs font-medium transition-colors ${
                           provider === p
-                            ? 'border-amber-500 bg-amber-50 text-amber-900 ring-1 ring-amber-500'
-                            : 'border-stone-200 hover:bg-stone-50 text-stone-700'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-line bg-canvas text-ink-muted hover:text-ink hover:bg-surface-hover'
                         }`}
                       >
                         {PROVIDER_META[p].label}
@@ -330,26 +338,24 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                {/* Status badge */}
                 {aiConfig?.configured && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-medium">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-accent-soft text-accent text-xs font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>
-                      Active: {meta.label}{' '}
+                      Configured: {meta.label}{' '}
                       {aiConfig.maskedKey ? `(${aiConfig.maskedKey})` : '(local)'}
                     </span>
                   </div>
                 )}
 
-                {/* API Key */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-stone-700 flex items-center gap-1.5">
+                  <label className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>
-                      {meta.label} API Key{' '}
+                      {meta.label} API key{' '}
                       {provider === 'custom' && (
-                        <span className="font-normal text-stone-400">
-                          (optional for local servers like Ollama)
+                        <span className="font-normal text-ink-subtle">
+                          (optional for local servers)
                         </span>
                       )}
                     </span>
@@ -363,13 +369,12 @@ export function SettingsModal({
                         ? 'Enter a new key to replace saved key...'
                         : meta.placeholderKey
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-amber-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-canvas text-sm text-ink placeholder:text-ink-subtle outline-none focus:border-accent"
                   />
                 </div>
 
-                {/* Model */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-stone-700">
+                  <label className="text-xs font-medium text-ink-muted">
                     Model ID
                   </label>
                   <input
@@ -377,7 +382,7 @@ export function SettingsModal({
                     value={modelInput}
                     onChange={(e) => setModelInput(e.target.value)}
                     placeholder={meta.defaultModel}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-sm font-mono outline-none focus:border-amber-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-canvas text-sm font-mono text-ink placeholder:text-ink-subtle outline-none focus:border-accent"
                   />
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {meta.models.map((m) => (
@@ -385,10 +390,10 @@ export function SettingsModal({
                         key={m}
                         type="button"
                         onClick={() => setModelInput(m)}
-                        className={`px-2 py-0.5 rounded-md border text-[11px] font-mono ${
+                        className={`px-2 py-0.5 rounded-md border text-[11px] font-mono transition-colors ${
                           modelInput === m
-                            ? 'border-amber-500 bg-amber-50 text-amber-800'
-                            : 'border-stone-200 text-stone-500 hover:bg-stone-100'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-line text-ink-muted hover:bg-surface-hover'
                         }`}
                       >
                         {m}
@@ -397,29 +402,28 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                {/* Base URL */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-stone-700">
-                    API Base URL
+                  <label className="text-xs font-medium text-ink-muted">
+                    API base URL
                   </label>
                   <input
                     type="url"
                     value={baseUrlInput}
                     onChange={(e) => setBaseUrlInput(e.target.value)}
                     placeholder={meta.defaultBaseUrl}
-                    className="w-full px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-mono outline-none focus:border-amber-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-canvas text-xs font-mono text-ink placeholder:text-ink-subtle outline-none focus:border-accent"
                   />
                 </div>
 
-                {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   <button
                     type="submit"
                     disabled={savingAi}
-                    className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-xs font-medium"
+                    className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-45 text-accent-ink text-xs font-medium transition-colors"
                   >
-                    {savingAi ? 'Saving...' : 'Save & Activate Provider'}
+                    {savingAi ? 'Saving...' : 'Save provider'}
                   </button>
+
                   {(aiConfig?.configured ||
                     apiKeyInput.trim().length > 0 ||
                     provider === 'custom') && (
@@ -428,20 +432,20 @@ export function SettingsModal({
                         type="button"
                         disabled={testingAi}
                         onClick={() => void handleTestAi()}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-line bg-canvas hover:bg-surface-hover disabled:opacity-45 text-ink text-xs font-medium transition-colors"
                       >
                         {testingAi && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         )}
                         <span>
-                          {testingAi ? 'Testing...' : 'Test Connection'}
+                          {testingAi ? 'Testing...' : 'Test connection'}
                         </span>
                       </button>
                       {testingAi && (
                         <button
                           type="button"
                           onClick={handleCancelTest}
-                          className="px-3 py-2 rounded-xl border border-stone-300 text-stone-600 hover:bg-stone-100 text-xs font-medium"
+                          className="px-3 py-2 rounded-lg border border-line text-ink-muted hover:bg-surface-hover text-xs font-medium"
                         >
                           Cancel
                         </button>
@@ -451,10 +455,10 @@ export function SettingsModal({
                           type="button"
                           disabled={savingAi}
                           onClick={() => void handleClearAiKey()}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium ml-auto"
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-danger hover:bg-danger-soft text-xs font-medium ml-auto transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove Key</span>
+                          <span>Remove key</span>
                         </button>
                       )}
                     </>
@@ -462,12 +466,12 @@ export function SettingsModal({
                 </div>
 
                 {aiNotice && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs">
+                  <div className="p-3 rounded-lg bg-accent-soft text-accent text-xs font-medium">
                     {aiNotice}
                   </div>
                 )}
                 {aiError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs">
+                  <div className="p-3 rounded-lg bg-danger-soft text-danger text-xs">
                     {aiError}
                   </div>
                 )}
@@ -477,14 +481,13 @@ export function SettingsModal({
             {/* TAB 2: PREFERENCES */}
             {tab === 'preferences' && (
               <div className="space-y-6">
-                <p className="text-xs text-stone-500">
-                  Defaults applied whenever you create a new page or sub-page in
-                  Tamara.
+                <p className="text-xs text-ink-muted">
+                  Defaults applied whenever you create a new page or sub-page.
                 </p>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-stone-700">
-                    Default Paper Theme
+                  <div className="text-xs font-medium text-ink-muted">
+                    Default paper theme
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {PAGE_THEMES.map((themeKey) => {
@@ -500,10 +503,10 @@ export function SettingsModal({
                               defaultTheme: themeKey,
                             })
                           }
-                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-medium ${
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors ${
                             active
-                              ? 'border-amber-500 ring-1 ring-amber-500 bg-amber-50/40'
-                              : 'border-stone-200 hover:bg-stone-50'
+                              ? 'border-accent bg-accent-soft text-accent'
+                              : 'border-line bg-canvas text-ink-muted hover:text-ink hover:bg-surface-hover'
                           }`}
                         >
                           <span
@@ -517,8 +520,8 @@ export function SettingsModal({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-stone-700">
-                    Default Font
+                  <div className="text-xs font-medium text-ink-muted">
+                    Default font
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {PAGE_FONTS.map((font) => (
@@ -528,12 +531,12 @@ export function SettingsModal({
                         onClick={() =>
                           void handleSavePrefs({ ...prefs, defaultFont: font })
                         }
-                        className={`py-2.5 px-3 rounded-xl border text-xs ${
+                        className={`py-2.5 px-3 rounded-lg border text-xs transition-colors ${
                           FONT_CLASSES[font].className
                         } ${
                           prefs.defaultFont === font
-                            ? 'border-amber-500 ring-1 ring-amber-500 font-semibold bg-amber-50/40'
-                            : 'border-stone-200 hover:bg-stone-50'
+                            ? 'border-accent bg-accent-soft text-accent font-semibold'
+                            : 'border-line bg-canvas text-ink-muted hover:text-ink'
                         }`}
                       >
                         {FONT_CLASSES[font].label}
@@ -543,8 +546,8 @@ export function SettingsModal({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-stone-700">
-                    Default Page Width
+                  <div className="text-xs font-medium text-ink-muted">
+                    Default page width
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {PAGE_WIDTHS.map((width) => (
@@ -554,10 +557,10 @@ export function SettingsModal({
                         onClick={() =>
                           void handleSavePrefs({ ...prefs, defaultWidth: width })
                         }
-                        className={`py-2 px-3 rounded-xl border text-xs capitalize ${
+                        className={`py-2 px-3 rounded-lg border text-xs capitalize transition-colors ${
                           prefs.defaultWidth === width
-                            ? 'border-amber-500 ring-1 ring-amber-500 font-semibold bg-amber-50/40'
-                            : 'border-stone-200 hover:bg-stone-50'
+                            ? 'border-accent bg-accent-soft text-accent font-medium'
+                            : 'border-line bg-canvas text-ink-muted hover:text-ink'
                         }`}
                       >
                         {width} width
@@ -567,7 +570,7 @@ export function SettingsModal({
                 </div>
 
                 {(savingPrefs || prefsNotice) && (
-                  <div className="text-xs text-emerald-600 font-medium">
+                  <div className="text-xs text-accent font-medium">
                     {savingPrefs ? 'Saving...' : prefsNotice}
                   </div>
                 )}
@@ -578,8 +581,8 @@ export function SettingsModal({
             {tab === 'media' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-stone-500">
-                    All media saved under <code>/media/&lt;id&gt;/</code>.
+                  <p className="text-xs text-ink-muted">
+                    Stored under <code>/media/&lt;id&gt;/</code>
                   </p>
                   <div>
                     <input
@@ -593,7 +596,7 @@ export function SettingsModal({
                       type="button"
                       disabled={uploadingMedia}
                       onClick={() => fileRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium transition-colors"
                     >
                       <ImagePlus className="w-3.5 h-3.5" />
                       <span>{uploadingMedia ? 'Uploading...' : 'Upload'}</span>
@@ -602,7 +605,7 @@ export function SettingsModal({
                 </div>
 
                 {media.length === 0 ? (
-                  <p className="text-xs text-stone-400 py-8 text-center">
+                  <p className="text-xs text-ink-subtle py-10 text-center">
                     No media uploaded yet.
                   </p>
                 ) : (
@@ -610,9 +613,9 @@ export function SettingsModal({
                     {media.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50"
+                        className="rounded-xl border border-line overflow-hidden bg-canvas"
                       >
-                        <div className="h-28 bg-stone-100 overflow-hidden">
+                        <div className="h-28 bg-surface overflow-hidden">
                           {item.mimeType.startsWith('image/') ? (
                             <img
                               src={item.storagePath}
@@ -620,25 +623,26 @@ export function SettingsModal({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-stone-400">
+                            <div className="w-full h-full flex items-center justify-center text-xs font-mono text-ink-subtle">
                               {item.mimeType}
                             </div>
                           )}
                         </div>
                         <div className="p-2.5 space-y-1">
-                          <div className="text-xs font-medium truncate">
+                          <div className="text-xs font-medium text-ink truncate">
                             {item.filename}
                           </div>
-                          <div className="text-[10px] font-mono text-stone-400 truncate">
+                          <div className="text-[10px] font-mono text-ink-subtle truncate">
                             {item.storagePath}
                           </div>
                           <div className="flex items-center justify-between pt-1">
-                            <span className="text-[11px] text-stone-400">
+                            <span className="text-[11px] text-ink-subtle">
                               {(item.sizeBytes / 1024).toFixed(1)} KB
                             </span>
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
+                                aria-label="Copy media path"
                                 onClick={async () => {
                                   await navigator.clipboard.writeText(
                                     item.storagePath
@@ -646,19 +650,20 @@ export function SettingsModal({
                                   setCopiedId(item.id);
                                   setTimeout(() => setCopiedId(null), 1500);
                                 }}
-                                className="p-1 rounded hover:bg-stone-200 text-stone-500"
+                                className="p-1 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
                                 title="Copy path"
                               >
                                 {copiedId === item.id ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                  <Check className="w-3.5 h-3.5 text-accent" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
                               </button>
                               <button
                                 type="button"
+                                aria-label="Delete media"
                                 onClick={() => void handleDeleteMedia(item.id)}
-                                className="p-1 rounded hover:bg-rose-100 text-stone-400 hover:text-rose-600"
+                                className="p-1 rounded hover:bg-danger-soft text-ink-subtle hover:text-danger"
                                 title="Delete"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

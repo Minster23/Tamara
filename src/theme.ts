@@ -9,63 +9,33 @@ import type {
 export interface ThemeStyle {
   label: string;
   swatch: string;
-  pageBg: string;
-  surfaceBg: string;
-  border: string;
-  text: string;
-  mutedText: string;
   isDark: boolean;
 }
 
 export const THEME_STYLES: Record<PageTheme, ThemeStyle> = {
   default: {
-    label: 'Clean White',
-    swatch: 'bg-white border-stone-300',
-    pageBg: 'bg-white',
-    surfaceBg: 'bg-stone-50',
-    border: 'border-stone-200',
-    text: 'text-stone-900',
-    mutedText: 'text-stone-500',
+    label: 'Paper Light',
+    swatch: 'bg-[#FCFDFF] border-[#DCE1EA]',
     isDark: false,
   },
   'warm-paper': {
-    label: 'Warm Paper',
-    swatch: 'bg-[#FAF6F0] border-amber-300',
-    pageBg: 'bg-[#FAF6F0]',
-    surfaceBg: 'bg-[#F3ECE1]',
-    border: 'border-amber-200/80',
-    text: 'text-stone-900',
-    mutedText: 'text-stone-600',
+    label: 'Warm Linen',
+    swatch: 'bg-[#F8F6F1] border-[#DDD7CB]',
     isDark: false,
   },
   sage: {
-    label: 'Sage Garden',
-    swatch: 'bg-[#F3F7F2] border-emerald-300',
-    pageBg: 'bg-[#F3F7F2]',
-    surfaceBg: 'bg-[#E8F0E6]',
-    border: 'border-emerald-200/80',
-    text: 'text-stone-900',
-    mutedText: 'text-emerald-800/70',
+    label: 'Mist Sage',
+    swatch: 'bg-[#F3F7F5] border-[#D3DFD9]',
     isDark: false,
   },
   lavender: {
-    label: 'Lavender Mist',
-    swatch: 'bg-[#F7F5FC] border-violet-300',
-    pageBg: 'bg-[#F7F5FC]',
-    surfaceBg: 'bg-[#EEEAF8]',
-    border: 'border-violet-200/80',
-    text: 'text-stone-900',
-    mutedText: 'text-violet-800/70',
+    label: 'Soft Slate',
+    swatch: 'bg-[#F5F6FA] border-[#D8DCE9]',
     isDark: false,
   },
   midnight: {
     label: 'Midnight Ink',
-    swatch: 'bg-stone-900 border-stone-600',
-    pageBg: 'bg-stone-950',
-    surfaceBg: 'bg-stone-900',
-    border: 'border-stone-800',
-    text: 'text-stone-100',
-    mutedText: 'text-stone-400',
+    swatch: 'bg-[#171B24] border-[#313847]',
     isDark: true,
   },
 };
@@ -76,27 +46,28 @@ export const FONT_CLASSES: Record<PageFont, { label: string; className: string }
   mono: { label: 'Mono', className: 'font-mono' },
 };
 
+// Restrained single-palette tonal covers (no loud rainbow gradients)
 export const COVER_GRADIENTS = [
-  { name: 'Warm Sunrise', value: 'from-amber-100 via-rose-100 to-indigo-100' },
-  { name: 'Morning Sage', value: 'from-emerald-100 via-teal-100 to-cyan-100' },
-  { name: 'Lavender Dusk', value: 'from-violet-200 via-fuchsia-100 to-pink-100' },
-  { name: 'Ocean Breeze', value: 'from-sky-200 via-blue-100 to-indigo-200' },
-  { name: 'Golden Hour', value: 'from-orange-200 via-amber-100 to-yellow-100' },
-  { name: 'Midnight Aurora', value: 'from-slate-900 via-indigo-900 to-purple-900' },
+  { name: 'Morning Mist', value: 'from-slate-100 via-slate-200 to-blue-100' },
+  { name: 'Cobalt Wash', value: 'from-slate-200 via-indigo-100 to-slate-100' },
+  { name: 'Deep Slate', value: 'from-slate-700 via-slate-800 to-slate-900' },
+  { name: 'Steel Horizon', value: 'from-slate-300 via-slate-200 to-zinc-100' },
+  { name: 'Twilight Ink', value: 'from-slate-800 via-indigo-950 to-slate-900' },
+  { name: 'Quiet Cloud', value: 'from-zinc-100 via-slate-100 to-slate-200' },
 ] as const;
 
 export const COVER_SOLIDS = [
-  { name: 'Terracotta', value: 'bg-amber-700' },
-  { name: 'Forest', value: 'bg-emerald-800' },
-  { name: 'Slate', value: 'bg-slate-800' },
-  { name: 'Dusty Rose', value: 'bg-rose-300' },
-  { name: 'Soft Sand', value: 'bg-stone-300' },
-  { name: 'Periwinkle', value: 'bg-indigo-300' },
+  { name: 'Soft Mist', value: 'bg-slate-200' },
+  { name: 'Steel', value: 'bg-slate-400' },
+  { name: 'Slate', value: 'bg-slate-700' },
+  { name: 'Ink', value: 'bg-slate-900' },
+  { name: 'Cobalt', value: 'bg-[#335CD6]' },
+  { name: 'Deep Navy', value: 'bg-[#1E2B4A]' },
 ] as const;
 
 export const ICON_PRESETS = [
-  '📓', '🌿', '✨', '☀️', '🌙', '☕', '🪴', '📝',
-  '🎨', '📚', '💭', '🌸', '🔥', '🏔️', '🌊', '🎵',
+  '📓', '📝', '✨', '🌿', '☀️', '🌙', '☕', '🪴',
+  '📚', '💭', '🎯', '🏔️', '🌊', '🎵', '📌', '🗂️',
 ] as const;
 
 export const MOOD_META: Record<Mood, { emoji: string; label: string }> = {
@@ -110,25 +81,25 @@ export const MOOD_META: Record<Mood, { emoji: string; label: string }> = {
 };
 
 export const TEXT_COLOR_CLASSES: Record<TextColor, string> = {
-  default: '',
-  gray: 'text-stone-500',
-  brown: 'text-amber-800 dark:text-amber-400',
-  orange: 'text-orange-600',
+  default: 'text-ink',
+  gray: 'text-ink-muted',
+  brown: 'text-stone-600',
+  orange: 'text-amber-700',
   amber: 'text-amber-600',
-  green: 'text-emerald-600',
-  blue: 'text-blue-600',
-  purple: 'text-violet-600',
-  rose: 'text-rose-600',
+  green: 'text-emerald-700',
+  blue: 'text-accent',
+  purple: 'text-indigo-600',
+  rose: 'text-danger',
 };
 
 export const BG_COLOR_CLASSES: Record<BgColor, string> = {
   none: '',
-  gray: 'bg-stone-500/10',
-  brown: 'bg-amber-900/10',
-  orange: 'bg-orange-500/15',
-  amber: 'bg-amber-400/20',
-  green: 'bg-emerald-500/15',
-  blue: 'bg-sky-500/15',
-  purple: 'bg-violet-500/15',
-  rose: 'bg-rose-500/15',
+  gray: 'bg-surface',
+  brown: 'bg-surface',
+  orange: 'bg-accent-soft/70',
+  amber: 'bg-accent-soft',
+  green: 'bg-surface',
+  blue: 'bg-accent-soft',
+  purple: 'bg-accent-soft/80',
+  rose: 'bg-danger-soft',
 };

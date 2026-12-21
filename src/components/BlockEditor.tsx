@@ -28,14 +28,13 @@ import { BlockItem } from './BlockItem';
 
 interface BlockEditorProps {
   content: PageContent;
-  isDark: boolean;
   onChange: (content: PageContent) => void;
   onUploadImage: (file: File) => Promise<MediaAsset>;
   onCreateSubpage: (replaceIndex?: number) => Promise<void>;
   onOpenSubpage: (targetPageId: PageId) => void;
 }
 
-const QUICK_ADD_BUTTONS: ReadonlyArray<{
+const WRITING_BLOCKS: ReadonlyArray<{
   type: BlockType;
   label: string;
   icon: typeof Type;
@@ -47,17 +46,23 @@ const QUICK_ADD_BUTTONS: ReadonlyArray<{
   { type: 'callout', label: 'Callout', icon: Sparkles },
   { type: 'quote', label: 'Quote', icon: Quote },
   { type: 'image', label: 'Image', icon: ImagePlus },
-  { type: 'subpage', label: 'Sub-page', icon: FilePlus2 },
-  { type: 'kanban', label: 'Kanban', icon: Kanban },
-  { type: 'timeline', label: 'Timeline', icon: Calendar },
-  { type: 'gantt', label: 'Gantt', icon: GanttChart },
   { type: 'code', label: 'Code', icon: Code },
   { type: 'divider', label: 'Divider', icon: Minus },
 ];
 
+const WORKSPACE_WIDGETS: ReadonlyArray<{
+  type: BlockType;
+  label: string;
+  icon: typeof Type;
+}> = [
+  { type: 'subpage', label: 'Sub-page', icon: FilePlus2 },
+  { type: 'kanban', label: 'Kanban', icon: Kanban },
+  { type: 'timeline', label: 'Timeline', icon: Calendar },
+  { type: 'gantt', label: 'Gantt', icon: GanttChart },
+];
+
 export function BlockEditor({
   content,
-  isDark,
   onChange,
   onUploadImage,
   onCreateSubpage,
@@ -169,7 +174,7 @@ export function BlockEditor({
   let numberedCounter = 0;
 
   return (
-    <div className="space-y-1.5 pb-24">
+    <div className="space-y-1.5 pb-28">
       {content.blocks.map((block, index) => {
         if (block.type === 'numbered_list') {
           numberedCounter += 1;
@@ -184,7 +189,6 @@ export function BlockEditor({
             index={index}
             total={content.blocks.length}
             numberedIndex={numberedCounter}
-            isDark={isDark}
             autoFocus={focusedBlockId === block.id}
             isDragging={draggedIndex === index}
             isDropTarget={
@@ -215,24 +219,33 @@ export function BlockEditor({
         );
       })}
 
-      {/* Quick Insert Bar */}
-      <div className="pt-6 mt-6 border-t border-stone-500/15">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-2">
-          Add block or productivity widget
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK_ADD_BUTTONS.map(({ type, label, icon: Icon }) => (
+      {/* Calm, Grouped Quick Insert Footer */}
+      <div className="pt-8 mt-8 border-t border-line space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-ink-subtle mr-1.5">Add</span>
+          {WRITING_BLOCKS.map(({ type, label, icon: Icon }) => (
             <button
               key={type}
               type="button"
               onClick={() => handleAppendBlock(type)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
-                isDark
-                  ? 'border-stone-800 bg-stone-900/70 hover:bg-stone-800 text-stone-300'
-                  : 'border-stone-200 bg-white/70 hover:bg-stone-100 text-stone-700'
-              }`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
             >
-              <Icon className="w-3.5 h-3.5 opacity-75" />
+              <Icon className="w-3.5 h-3.5 text-ink-subtle" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-ink-subtle mr-1.5">Widgets</span>
+          {WORKSPACE_WIDGETS.map(({ type, label, icon: Icon }) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => handleAppendBlock(type)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-surface/60 hover:bg-accent-soft hover:text-accent hover:border-accent/40 text-xs font-medium text-ink transition-colors"
+            >
+              <Icon className="w-3.5 h-3.5 text-accent" />
               <span>{label}</span>
             </button>
           ))}

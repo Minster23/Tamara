@@ -40,17 +40,17 @@ export const BLOCK_MENU_ITEMS: ReadonlyArray<{
   { type: 'heading_1', label: 'Heading 1', hint: 'Large section title' },
   { type: 'heading_2', label: 'Heading 2', hint: 'Medium section title' },
   { type: 'heading_3', label: 'Heading 3', hint: 'Small section title' },
-  { type: 'bullet_list', label: 'Bulleted List', hint: 'Simple bullet item' },
-  { type: 'numbered_list', label: 'Numbered List', hint: 'Ordered list item' },
-  { type: 'todo', label: 'To-do Checklist', hint: 'Track tasks & habits' },
+  { type: 'bullet_list', label: 'Bulleted list', hint: 'Simple bullet item' },
+  { type: 'numbered_list', label: 'Numbered list', hint: 'Ordered list item' },
+  { type: 'todo', label: 'To-do', hint: 'Track tasks and habits' },
   { type: 'quote', label: 'Quote', hint: 'Capture a reflection' },
   { type: 'callout', label: 'Callout', hint: 'Highlighted note box' },
-  { type: 'code', label: 'Code Block', hint: 'Monospace snippet' },
-  { type: 'image', label: 'Image / Media', hint: 'Upload to /media/<id>/' },
+  { type: 'code', label: 'Code block', hint: 'Monospace snippet' },
+  { type: 'image', label: 'Image', hint: 'Upload to /media/<id>/' },
   { type: 'subpage', label: 'Sub-page', hint: 'Create a page inside this page' },
-  { type: 'kanban', label: 'Kanban Board', hint: 'Drag-and-drop task columns' },
-  { type: 'timeline', label: 'Timeline', hint: 'Milestone & event tracker' },
-  { type: 'gantt', label: 'Gantt Chart', hint: 'Visual schedule & progress bars' },
+  { type: 'kanban', label: 'Kanban board', hint: 'Drag-and-drop task columns' },
+  { type: 'timeline', label: 'Timeline', hint: 'Milestone tracker' },
+  { type: 'gantt', label: 'Gantt chart', hint: 'Visual schedule and progress' },
   { type: 'divider', label: 'Divider', hint: 'Visual separator' },
 ];
 
@@ -59,7 +59,6 @@ interface BlockItemProps {
   index: number;
   total: number;
   numberedIndex: number;
-  isDark: boolean;
   autoFocus: boolean;
   isDragging: boolean;
   isDropTarget: boolean;
@@ -112,7 +111,7 @@ function convertBlock(block: JournalBlock, newType: BlockType): JournalBlock {
         text: existingText,
         style:
           style.background === 'none'
-            ? { ...style, background: 'amber' }
+            ? { ...style, background: 'blue' }
             : style,
       };
     case 'code':
@@ -154,7 +153,6 @@ export function BlockItem({
   index,
   total,
   numberedIndex,
-  isDark,
   autoFocus,
   isDragging,
   isDropTarget,
@@ -175,6 +173,7 @@ export function BlockItem({
   const [menuOpen, setMenuOpen] = useState(false);
   const [slashOpen, setSlashOpen] = useState(false);
   const [slashFilter, setSlashFilter] = useState('');
+  const [slashIndex, setSlashIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -189,7 +188,6 @@ export function BlockItem({
     }
   }, [autoFocus]);
 
-  // Auto-resize textarea height
   const textValue = 'text' in block ? block.text : '';
   useEffect(() => {
     const el = textareaRef.current;
@@ -198,10 +196,28 @@ export function BlockItem({
     el.style.height = `${el.scrollHeight}px`;
   }, [textValue, block.type]);
 
+  const filteredSlashItems = BLOCK_MENU_ITEMS.filter(
+    (item) =>
+      item.label.toLowerCase().includes(slashFilter) ||
+      item.type.includes(slashFilter)
+  );
+
+  const applySlashSelection = (type: BlockType) => {
+    if (type === 'subpage') {
+      onCreateSubpageBlock();
+    } else {
+      onChange(convertBlock({ ...block, text: '' } as JournalBlock, type));
+    }
+    setSlashOpen(false);
+    setSlashFilter('');
+    setSlashIndex(0);
+  };
+
   const handleTextChange = (nextText: string) => {
     if (nextText.startsWith('/')) {
       setSlashOpen(true);
       setSlashFilter(nextText.slice(1).toLowerCase());
+      setSlashIndex(0);
     } else if (slashOpen) {
       setSlashOpen(false);
       setSlashFilter('');
@@ -212,28 +228,32 @@ export function BlockItem({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Escape' && slashOpen) {
-      setSlashOpen(false);
-      return;
+    if (slashOpen && filteredSlashItems.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((i) => (i + 1) % filteredSlashItems.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex(
+          (i) => (i - 1 + filteredSlashItems.length) % filteredSlashItems.length
+        );
+        return;
+      }
+      if (e.key === 'Escape') {
+        setSlashOpen(false);
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const chosen = filteredSlashItems[slashIndex] ?? filteredSlashItems[0];
+        if (chosen) applySlashSelection(chosen.type);
+        return;
+      }
     }
 
     if (e.key === 'Enter' && !e.shiftKey && block.type !== 'code') {
-      if (slashOpen) {
-        e.preventDefault();
-        const filtered = BLOCK_MENU_ITEMS.filter(
-          (item) =>
-            item.label.toLowerCase().includes(slashFilter) ||
-            item.type.includes(slashFilter)
-        );
-        const first = filtered[0];
-        if (first) {
-          onChange(convertBlock({ ...block, text: '' } as JournalBlock, first.type));
-        }
-        setSlashOpen(false);
-        setSlashFilter('');
-        return;
-      }
-
       e.preventDefault();
       const nextType: BlockType =
         block.type === 'bullet_list' ||
@@ -276,12 +296,6 @@ export function BlockItem({
     }
   };
 
-  const filteredSlashItems = BLOCK_MENU_ITEMS.filter(
-    (item) =>
-      item.label.toLowerCase().includes(slashFilter) ||
-      item.type.includes(slashFilter)
-  );
-
   const renderContent = () => {
     switch (block.type) {
       case 'heading_1':
@@ -293,7 +307,7 @@ export function BlockItem({
             onChange={(e) => handleTextChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Heading 1"
-            className={`w-full resize-none overflow-hidden bg-transparent outline-none text-2xl sm:text-3xl font-bold tracking-tight leading-snug ${textColorClass}`}
+            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-2xl sm:text-[1.75rem] font-bold tracking-tight leading-snug pt-3 placeholder:text-ink-subtle ${textColorClass}`}
           />
         );
       case 'heading_2':
@@ -305,7 +319,7 @@ export function BlockItem({
             onChange={(e) => handleTextChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Heading 2"
-            className={`w-full resize-none overflow-hidden bg-transparent outline-none text-xl sm:text-2xl font-semibold tracking-tight leading-snug ${textColorClass}`}
+            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-xl font-semibold tracking-tight leading-snug pt-2 placeholder:text-ink-subtle ${textColorClass}`}
           />
         );
       case 'heading_3':
@@ -317,13 +331,13 @@ export function BlockItem({
             onChange={(e) => handleTextChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Heading 3"
-            className={`w-full resize-none overflow-hidden bg-transparent outline-none text-lg font-semibold leading-snug ${textColorClass}`}
+            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-lg font-semibold leading-snug pt-1 placeholder:text-ink-subtle ${textColorClass}`}
           />
         );
       case 'bullet_list':
         return (
           <div className="flex items-start gap-2.5">
-            <span className="mt-2 w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0" />
+            <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-ink-subtle shrink-0" />
             <textarea
               ref={textareaRef}
               rows={1}
@@ -331,14 +345,14 @@ export function BlockItem({
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="List item"
-              className={`w-full resize-none overflow-hidden bg-transparent outline-none text-base leading-relaxed ${textColorClass}`}
+              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-base leading-7 placeholder:text-ink-subtle ${textColorClass}`}
             />
           </div>
         );
       case 'numbered_list':
         return (
           <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 text-sm font-medium opacity-60 shrink-0 min-w-[1.25rem]">
+            <span className="mt-0.5 text-sm font-medium text-ink-subtle shrink-0 min-w-[1.25rem]">
               {numberedIndex}.
             </span>
             <textarea
@@ -348,7 +362,7 @@ export function BlockItem({
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="List item"
-              className={`w-full resize-none overflow-hidden bg-transparent outline-none text-base leading-relaxed ${textColorClass}`}
+              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-base leading-7 placeholder:text-ink-subtle ${textColorClass}`}
             />
           </div>
         );
@@ -357,13 +371,12 @@ export function BlockItem({
           <div className="flex items-start gap-2.5">
             <button
               type="button"
+              aria-label={block.checked ? 'Mark incomplete' : 'Mark complete'}
               onClick={() => onChange({ ...block, checked: !block.checked })}
-              className={`mt-1 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+              className={`mt-1.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                 block.checked
-                  ? 'bg-amber-600 border-amber-600 text-white'
-                  : isDark
-                    ? 'border-stone-600 hover:border-stone-400'
-                    : 'border-stone-400 hover:border-stone-600'
+                  ? 'bg-accent border-accent text-accent-ink'
+                  : 'border-line-strong hover:border-accent'
               }`}
             >
               {block.checked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -375,39 +388,35 @@ export function BlockItem({
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="To-do item"
-              className={`w-full resize-none overflow-hidden bg-transparent outline-none text-base leading-relaxed ${textColorClass} ${
-                block.checked ? 'line-through opacity-55' : ''
+              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-base leading-7 placeholder:text-ink-subtle ${textColorClass} ${
+                block.checked ? 'line-through text-ink-subtle' : ''
               }`}
             />
           </div>
         );
       case 'quote':
         return (
-          <div className="border-l-[3px] border-amber-500/70 pl-4 py-0.5">
+          <div className="border-l-2 border-accent pl-4 py-0.5">
             <textarea
               ref={textareaRef}
               rows={1}
               value={block.text}
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Write a quote or reflection..."
-              className={`w-full resize-none overflow-hidden bg-transparent outline-none text-base italic leading-relaxed ${textColorClass}`}
+              placeholder="Write a quote..."
+              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-base italic leading-7 text-ink-muted placeholder:text-ink-subtle ${textColorClass}`}
             />
           </div>
         );
       case 'callout':
         return (
-          <div
-            className={`flex items-start gap-3 p-3.5 rounded-xl border ${
-              isDark ? 'border-stone-800' : 'border-stone-200/80'
-            } ${bgColorClass || (isDark ? 'bg-stone-900' : 'bg-amber-50/70')}`}
-          >
+          <div className="flex items-start gap-3 p-3.5 rounded-xl border border-line bg-accent-soft/60">
             <input
               type="text"
               value={block.icon}
+              aria-label="Callout icon"
               onChange={(e) => onChange({ ...block, icon: e.target.value })}
-              className="w-7 text-xl bg-transparent outline-none text-center shrink-0"
-              title="Callout icon"
+              className="w-7 text-lg bg-transparent outline-none text-center shrink-0"
             />
             <textarea
               ref={textareaRef}
@@ -415,28 +424,23 @@ export function BlockItem({
               value={block.text}
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Write a callout note..."
-              className={`w-full resize-none overflow-hidden bg-transparent outline-none text-sm sm:text-base leading-relaxed ${textColorClass}`}
+              placeholder="Write a note..."
+              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-sm sm:text-base leading-relaxed placeholder:text-ink-subtle ${textColorClass}`}
             />
           </div>
         );
       case 'code':
         return (
-          <div
-            className={`rounded-xl border overflow-hidden ${
-              isDark
-                ? 'bg-stone-900 border-stone-800'
-                : 'bg-stone-900 text-stone-100 border-stone-800'
-            }`}
-          >
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-stone-800 text-[11px] text-stone-400">
+          <div className="rounded-xl border border-line bg-surface overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-line text-xs text-ink-subtle">
               <input
                 type="text"
                 value={block.language}
+                aria-label="Code language"
                 onChange={(e) =>
                   onChange({ ...block, language: e.target.value })
                 }
-                className="bg-transparent outline-none font-mono uppercase tracking-wider w-28"
+                className="bg-transparent outline-none font-mono w-28 text-ink-muted"
                 placeholder="language"
               />
               <span>Code</span>
@@ -448,15 +452,15 @@ export function BlockItem({
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="// Write code..."
-              className="w-full resize-none overflow-hidden bg-transparent outline-none p-3 font-mono text-xs sm:text-sm leading-relaxed text-stone-100"
+              className="w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none p-3.5 font-mono text-xs sm:text-sm leading-relaxed text-ink"
             />
           </div>
         );
       case 'divider':
-        return <hr className="my-3 border-stone-500/20" />;
+        return <hr className="my-4 border-line" />;
       case 'image':
         return (
-          <div className="space-y-2">
+          <div className="space-y-2 my-1">
             <input
               ref={fileInputRef}
               type="file"
@@ -469,23 +473,23 @@ export function BlockItem({
             />
             {block.url ? (
               <figure className="space-y-1.5">
-                <div className="relative group/img overflow-hidden rounded-xl border border-stone-500/15">
+                <div className="relative group/img overflow-hidden rounded-xl border border-line bg-surface">
                   <img
                     src={block.url}
                     alt={block.caption || 'Journal image'}
                     className="w-full max-h-[460px] object-cover"
                   />
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover/img:opacity-100 transition-opacity">
+                  <div className="absolute top-2.5 right-2.5 opacity-0 group-hover/img:opacity-100 transition-opacity">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-2.5 py-1 rounded-md text-xs font-medium bg-black/65 text-white hover:bg-black/80"
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-elevated/90 text-ink border border-line hover:bg-elevated"
                     >
                       Replace
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-xs text-stone-400">
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-subtle">
                   <input
                     type="text"
                     value={block.caption}
@@ -493,9 +497,9 @@ export function BlockItem({
                       onChange({ ...block, caption: e.target.value })
                     }
                     placeholder="Add a caption..."
-                    className="flex-1 bg-transparent outline-none italic"
+                    className="flex-1 bg-transparent outline-none italic text-ink-muted"
                   />
-                  <span className="font-mono text-[10px] opacity-70 truncate max-w-[220px]">
+                  <span className="font-mono text-[11px] truncate max-w-[220px]">
                     {block.url}
                   </span>
                 </div>
@@ -511,17 +515,13 @@ export function BlockItem({
                   const file = e.dataTransfer.files[0];
                   if (file) void handleFileUpload(file);
                 }}
-                className={`w-full py-8 px-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 text-xs transition-colors ${
-                  isDark
-                    ? 'border-stone-700 hover:bg-stone-900 text-stone-400'
-                    : 'border-stone-300 hover:bg-stone-100/70 text-stone-500'
-                }`}
+                className="w-full py-8 px-4 rounded-xl border border-dashed border-line-strong hover:border-accent hover:bg-surface/60 flex flex-col items-center justify-center gap-2 text-xs text-ink-muted transition-colors"
               >
-                <ImagePlus className="w-6 h-6 opacity-70" />
+                <ImagePlus className="w-5 h-5 text-ink-subtle" />
                 <span className="font-medium">
                   {uploading
-                    ? 'Uploading to /media/<id>/...'
-                    : 'Click or drop an image to upload to /media/<id>/'}
+                    ? 'Uploading image...'
+                    : 'Click or drop an image to upload'}
                 </span>
               </button>
             )}
@@ -535,8 +535,8 @@ export function BlockItem({
             value={block.text}
             onChange={(e) => handleTextChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type '/' for commands (Kanban, Timeline, Gantt, Sub-page...)"
-            className={`w-full resize-none overflow-hidden bg-transparent outline-none text-base leading-relaxed ${textColorClass}`}
+            placeholder="Write something, or type '/' for blocks & widgets..."
+            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-base leading-7 placeholder:text-ink-subtle ${textColorClass}`}
           />
         );
       case 'subpage':
@@ -550,36 +550,28 @@ export function BlockItem({
                 onCreateSubpageBlock();
               }
             }}
-            className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
-              isDark
-                ? 'bg-stone-900/70 border-stone-800 hover:bg-stone-800/80'
-                : 'bg-stone-50 border-stone-200 hover:bg-stone-100/90'
-            }`}
+            className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-line bg-surface/60 hover:bg-surface-hover text-left transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-lg shrink-0">{block.icon || '📄'}</span>
-              <span className="text-sm font-medium underline decoration-stone-400/50 underline-offset-4 truncate">
-                {block.title || 'Untitled Sub-page'}
+              <span className="text-base shrink-0" aria-hidden="true">
+                {block.icon || '📄'}
+              </span>
+              <span className="text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 truncate">
+                {block.title || 'Untitled sub-page'}
               </span>
             </div>
-            <div className="flex items-center gap-1 text-xs text-stone-400 shrink-0">
+            <div className="flex items-center gap-1 text-xs text-ink-subtle shrink-0">
               <FileText className="w-3.5 h-3.5" />
               <ChevronRight className="w-3.5 h-3.5" />
             </div>
           </button>
         );
       case 'kanban':
-        return (
-          <KanbanWidget block={block} isDark={isDark} onChange={onChange} />
-        );
+        return <KanbanWidget block={block} onChange={onChange} />;
       case 'timeline':
-        return (
-          <TimelineWidget block={block} isDark={isDark} onChange={onChange} />
-        );
+        return <TimelineWidget block={block} onChange={onChange} />;
       case 'gantt':
-        return (
-          <GanttWidget block={block} isDark={isDark} onChange={onChange} />
-        );
+        return <GanttWidget block={block} onChange={onChange} />;
       default: {
         const _exhaustive: never = block;
         throw new Error(`Unhandled block type: ${String(_exhaustive)}`);
@@ -597,60 +589,58 @@ export function BlockItem({
       className={`group relative flex items-start gap-1.5 rounded-lg px-2 py-1 -mx-2 transition-all ${
         block.type !== 'callout' ? bgColorClass : ''
       } ${isDragging ? 'opacity-40' : ''} ${
-        isDropTarget ? 'ring-2 ring-amber-500/70' : ''
+        isDropTarget ? 'ring-2 ring-accent/70' : ''
       }`}
     >
       {/* Left Hover Gutter with Drag Handle */}
-      <div className="flex items-center gap-0.5 pt-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+      <div className="flex items-center gap-0.5 pt-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
         <button
           type="button"
           draggable
+          aria-label="Drag to reorder block"
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', block.id);
             onDragStart();
           }}
           onDragEnd={onDragEnd}
-          title="Drag to reorder block"
-          className="p-0.5 rounded hover:bg-stone-500/15 text-stone-400 cursor-grab active:cursor-grabbing"
+          title="Drag to reorder"
+          className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle cursor-grab active:cursor-grabbing"
         >
           <GripVertical className="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
+          aria-label="Add block below"
           title="Add block below"
           onClick={() => onInsertBelow('paragraph')}
-          className="p-0.5 rounded hover:bg-stone-500/15 text-stone-400"
+          className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
         <div className="relative">
           <button
             type="button"
+            aria-label="Block options"
             title="Block options"
             onClick={() => setMenuOpen((v) => !v)}
-            className="p-0.5 rounded hover:bg-stone-500/15 text-stone-400"
+            className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
           >
             <MoreHorizontal className="w-3.5 h-3.5" />
           </button>
 
           {menuOpen && (
-            <div
-              className={`absolute left-0 top-6 z-40 w-60 rounded-xl border shadow-xl p-2 space-y-2 text-xs ${
-                isDark
-                  ? 'bg-stone-900 border-stone-700 text-stone-100'
-                  : 'bg-white border-stone-200 text-stone-800'
-              }`}
-            >
-              <div className="flex items-center justify-between px-1.5 py-1 border-b border-stone-500/15">
+            <div className="absolute left-0 top-6 z-40 w-60 rounded-xl border border-line bg-elevated text-ink shadow-xl p-2 space-y-2.5 text-xs animate-scale-in">
+              <div className="flex items-center justify-between px-1 pb-1.5 border-b border-line">
                 <button
                   type="button"
                   disabled={index === 0}
+                  aria-label="Move block up"
                   onClick={() => {
                     onMove(-1);
                     setMenuOpen(false);
                   }}
-                  className="p-1 rounded hover:bg-stone-500/15 disabled:opacity-30"
+                  className="p-1.5 rounded-md hover:bg-surface-hover disabled:opacity-30"
                   title="Move up"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -658,45 +648,47 @@ export function BlockItem({
                 <button
                   type="button"
                   disabled={index === total - 1}
+                  aria-label="Move block down"
                   onClick={() => {
                     onMove(1);
                     setMenuOpen(false);
                   }}
-                  className="p-1 rounded hover:bg-stone-500/15 disabled:opacity-30"
+                  className="p-1.5 rounded-md hover:bg-surface-hover disabled:opacity-30"
                   title="Move down"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Duplicate block"
                   onClick={() => {
                     onDuplicate();
                     setMenuOpen(false);
                   }}
-                  className="p-1 rounded hover:bg-stone-500/15"
+                  className="p-1.5 rounded-md hover:bg-surface-hover"
                   title="Duplicate"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Delete block"
                   onClick={() => {
                     onDelete();
                     setMenuOpen(false);
                   }}
-                  className="p-1 rounded hover:bg-rose-500/15 text-rose-500"
+                  className="p-1.5 rounded-md hover:bg-danger-soft text-danger"
                   title="Delete"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Turn Into */}
               <div>
-                <div className="px-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
                   Turn into
                 </div>
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-2 gap-0.5">
                   {BLOCK_MENU_ITEMS.slice(0, 10).map((item) => (
                     <button
                       key={item.type}
@@ -705,8 +697,10 @@ export function BlockItem({
                         onConvertType(item.type);
                         setMenuOpen(false);
                       }}
-                      className={`text-left px-2 py-1 rounded hover:bg-stone-500/15 truncate ${
-                        block.type === item.type ? 'font-semibold text-amber-600' : ''
+                      className={`text-left px-2 py-1 rounded-md hover:bg-surface-hover truncate ${
+                        block.type === item.type
+                          ? 'font-medium text-accent bg-accent-soft'
+                          : 'text-ink-muted'
                       }`}
                     >
                       {item.label}
@@ -715,21 +709,20 @@ export function BlockItem({
                 </div>
               </div>
 
-              {/* Text Color */}
               <div>
-                <div className="px-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                  Text color
+                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
+                  Text tone
                 </div>
                 <div className="flex flex-wrap gap-1 px-1">
-                  {TEXT_COLORS.map((c) => (
+                  {TEXT_COLORS.slice(0, 5).map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => updateStyle({ color: c })}
-                      className={`px-1.5 py-0.5 rounded border text-[11px] capitalize ${
+                      className={`px-2 py-0.5 rounded-md border text-xs ${
                         style.color === c
-                          ? 'border-amber-500 font-semibold'
-                          : 'border-stone-500/20'
+                          ? 'border-accent bg-accent-soft font-medium'
+                          : 'border-line'
                       } ${TEXT_COLOR_CLASSES[c]}`}
                     >
                       A
@@ -738,22 +731,21 @@ export function BlockItem({
                 </div>
               </div>
 
-              {/* Background Highlight */}
               <div>
-                <div className="px-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                  Highlight
+                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
+                  Background
                 </div>
-                <div className="flex flex-wrap gap-1 px-1">
-                  {BG_COLORS.map((bg) => (
+                <div className="flex flex-wrap gap-1.5 px-1">
+                  {(['none', 'gray', 'blue', 'rose'] as BgColor[]).map((bg) => (
                     <button
                       key={bg}
                       type="button"
-                      title={bg}
+                      aria-label={`Background ${bg}`}
                       onClick={() => updateStyle({ background: bg })}
-                      className={`w-5 h-5 rounded border ${
+                      className={`w-5 h-5 rounded-md border ${
                         style.background === bg
-                          ? 'border-amber-500 ring-1 ring-amber-500'
-                          : 'border-stone-500/25'
+                          ? 'border-accent ring-1 ring-accent'
+                          : 'border-line'
                       } ${BG_COLOR_CLASSES[bg]}`}
                     />
                   ))}
@@ -768,40 +760,25 @@ export function BlockItem({
       <div className="relative flex-1 min-w-0">
         {renderContent()}
 
-        {/* Slash Command Menu */}
+        {/* Slash Command Menu with Keyboard Selection */}
         {slashOpen && filteredSlashItems.length > 0 && (
-          <div
-            className={`absolute left-0 top-full mt-1 z-40 w-64 max-h-72 overflow-y-auto rounded-xl border shadow-xl p-1.5 ${
-              isDark
-                ? 'bg-stone-900 border-stone-700 text-stone-100'
-                : 'bg-white border-stone-200 text-stone-800'
-            }`}
-          >
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+          <div className="absolute left-0 top-full mt-1 z-40 w-64 max-h-72 overflow-y-auto rounded-xl border border-line bg-elevated text-ink shadow-xl p-1.5 animate-scale-in">
+            <div className="px-2.5 py-1 text-xs font-medium text-ink-subtle">
               Insert block
             </div>
-            {filteredSlashItems.map((item) => (
+            {filteredSlashItems.map((item, idx) => (
               <button
                 key={item.type}
                 type="button"
-                onClick={() => {
-                  if (item.type === 'subpage') {
-                    onCreateSubpageBlock();
-                  } else {
-                    onChange(
-                      convertBlock(
-                        { ...block, text: '' } as JournalBlock,
-                        item.type
-                      )
-                    );
-                  }
-                  setSlashOpen(false);
-                  setSlashFilter('');
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-500/15 flex flex-col"
+                onClick={() => applySlashSelection(item.type)}
+                className={`w-full text-left px-2.5 py-1.5 rounded-lg flex flex-col transition-colors ${
+                  idx === slashIndex
+                    ? 'bg-accent-soft text-accent'
+                    : 'hover:bg-surface-hover text-ink'
+                }`}
               >
                 <span className="text-xs font-medium">{item.label}</span>
-                <span className="text-[11px] text-stone-400">{item.hint}</span>
+                <span className="text-[11px] text-ink-subtle">{item.hint}</span>
               </button>
             ))}
           </div>
