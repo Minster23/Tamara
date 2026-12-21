@@ -4,6 +4,16 @@
 
 Every journal page and its styling are stored as structured **JSON** in SQLite (`STRICT` tables, WAL mode, FTS5 full-text search), and all uploaded media files are stored locally under `/media/<id>/` with their paths registered in SQLite.
 
+![Tamara Workspace](docs/screenshots/workspace-journal.png)
+
+---
+
+## Screenshots
+
+| Productivity Widgets (Kanban & Gantt) | Page Style & 15 Paper/Dark Themes |
+| :---: | :---: |
+| ![Tamara Kanban and Gantt Widgets](docs/screenshots/productivity-widgets.png) | ![Tamara Page Style and Themes](docs/screenshots/page-style-themes.png) |
+
 ---
 
 ## Features
@@ -157,6 +167,7 @@ The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs auto
 ├── Dockerfile                # Multi-stage Node 24 production image
 ├── docker-compose.yml        # Local Docker deployment with persistent volumes
 ├── flatpak/                  # Flatpak manifest, GTK4/WebKit6 shell, icon, desktop & build script
+├── docs/screenshots/         # Product screenshots used in README
 ├── AGENT.md                  # AI agent conventions & invariants
 ├── ARCHITECTURE.md           # SQLite schema, JSON document format, & API spec
 ├── CODE.md                   # Codebase map & extension guide
