@@ -35,6 +35,7 @@ Every journal page and its styling are stored as structured **JSON** in SQLite (
 
 - **Frontend**: React 19, React Router v7, Vite 6, Tailwind CSS v4 (`@theme` OKLCH tokens), TypeScript (strict), Lucide Icons
 - **Backend**: Node.js 24+, Express, Multer, `node:sqlite` (`DatabaseSync`), TypeScript (`NodeNext`)
+- **Desktop Packaging**: Native Linux Flatpak (`io.github.minster23.Tamara`) using GTK4, Libadwaita, WebKitGTK 6, and bundled Node.js 24 (`org.gnome.Platform//51`)
 - **DevOps**: Multi-stage Docker + Docker Compose, GitHub Actions CI/CD (typecheck, build, smoke test, GHCR publish)
 
 ---
@@ -81,6 +82,64 @@ docker run -d --name tamara -p 3001:3001 \
 
 ---
 
+## How to build Flatpak
+
+Tamara ships with a complete Flatpak manifest ([`flatpak/io.github.minster23.Tamara.yml`](flatpak/io.github.minster23.Tamara.yml)) and a native GTK4 + Libadwaita + WebKitGTK 6 desktop shell ([`flatpak/tamara-desktop.py`](flatpak/tamara-desktop.py)) that runs the bundled Node.js 24 Express + SQLite backend locally inside the sandbox.
+
+### 1. Install prerequisites
+
+Make sure you have **Node.js 24+** and **Flatpak** installed, with the Flathub remote enabled, then install the GNOME 51 runtime/SDK, the Node 24 SDK extension, and Flatpak Builder:
+
+```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+flatpak install --user flathub \
+  org.gnome.Platform//51 \
+  org.gnome.Sdk//51 \
+  org.freedesktop.Sdk.Extension.node24//26.08 \
+  org.flatpak.Builder
+```
+
+> If your distro already provides a system `flatpak-builder` binary, [`flatpak/build-flatpak.sh`](flatpak/build-flatpak.sh) will use it automatically; otherwise it falls back to `flatpak run org.flatpak.Builder`.
+
+### 2. Build and install locally
+
+```bash
+npm install
+npm run flatpak:install
+```
+
+This builds the Vite frontend and TypeScript server, stages production-only dependencies, builds the Flatpak, and installs `io.github.minster23.Tamara` for your user.
+
+### 3. Run Tamara
+
+Launch **Tamara** from your desktop application menu, or from a terminal:
+
+```bash
+flatpak run io.github.minster23.Tamara
+# or: npm run flatpak:run
+```
+
+Your SQLite database and uploaded media are stored safely inside the Flatpak sandbox data directory:
+- Database: `~/.var/app/io.github.minster23.Tamara/data/tamara/data/journal.db`
+- Media: `~/.var/app/io.github.minster23.Tamara/data/tamara/media/<id>/`
+
+### 4. Build a shareable `.flatpak` bundle (optional)
+
+```bash
+npm run flatpak:bundle
+```
+
+This exports `tamara.flatpak` in the project root, which can be installed on any Linux machine with Flatpak via:
+
+```bash
+flatpak install --user tamara.flatpak
+```
+
+To build without installing locally, run `bash flatpak/build-flatpak.sh --no-install --bundle`. To uninstall Tamara later, run `flatpak uninstall --user io.github.minster23.Tamara`.
+
+---
+
 ## CI/CD (GitHub Actions)
 
 The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs automatically on every push and pull request to `main`:
@@ -97,6 +156,7 @@ The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs auto
 ├── .github/workflows/ci.yml  # GitHub Actions CI/CD pipeline
 ├── Dockerfile                # Multi-stage Node 24 production image
 ├── docker-compose.yml        # Local Docker deployment with persistent volumes
+├── flatpak/                  # Flatpak manifest, GTK4/WebKit6 shell, icon, desktop & build script
 ├── AGENT.md                  # AI agent conventions & invariants
 ├── ARCHITECTURE.md           # SQLite schema, JSON document format, & API spec
 ├── CODE.md                   # Codebase map & extension guide

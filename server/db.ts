@@ -10,9 +10,13 @@ import {
 } from '../shared/types.js';
 
 export const PROJECT_ROOT = process.cwd();
-export const DATA_DIR = path.join(PROJECT_ROOT, 'data');
+export const DATA_DIR = process.env['TAMARA_DATA_DIR']
+  ? path.resolve(process.env['TAMARA_DATA_DIR'])
+  : path.join(PROJECT_ROOT, 'data');
 export const DB_PATH = path.join(DATA_DIR, 'journal.db');
-export const MEDIA_DIR = path.join(PROJECT_ROOT, 'media');
+export const MEDIA_DIR = process.env['TAMARA_MEDIA_DIR']
+  ? path.resolve(process.env['TAMARA_MEDIA_DIR'])
+  : path.join(PROJECT_ROOT, 'media');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(MEDIA_DIR, { recursive: true });

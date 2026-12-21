@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.minster23.Tamara</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Tamara</name>
+  <summary>Calm, local-first AI journaling and productivity workspace</summary>
+  <description>
+    <p>
+      Tamara is a local-first, AI-powered Notion-like journaling and productivity
+      workspace backed by SQLite with full-text search and local media storage.
+    </p>
+    <p>Features include:</p>
+    <ul>
+      <li>Rich block editor with slash commands, drag-and-drop reordering, and live JSON inspection</li>
+      <li>Nested sub-pages with breadcrumbs and deep links</li>
+      <li>Built-in Kanban boards, Timelines, and Gantt charts</li>
+      <li>Bring-Your-Own-Key inline Page AI supporting Gemini, OpenAI, Anthropic, OpenRouter, and local OpenAI-compatible servers</li>
+      <li>Harmonized paper themes and local SQLite + media library storage</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.minster23.Tamara.desktop</launchable>
+  <url type="homepage">https://github.com/Minster23/Tamara</url>
+  <url type="bugtracker">https://github.com/Minster23/Tamara/issues</url>
+  <developer id="io.github.minster23">
+    <name>Minster23</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-21">
+      <description>
+        <p>Initial Flatpak desktop release of Tamara.</p>
+      </description>
+    </release>
+  </releases>
+</component>

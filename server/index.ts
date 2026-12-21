@@ -5,6 +5,7 @@ import express, {
   type Response,
 } from 'express';
 import {
+  db,
   getSetting,
   getSqliteVersion,
   initDatabase,
@@ -104,7 +105,9 @@ app.put('/api/settings/preferences', (req: Request, res: Response) => {
 
 // Serve production Vite build when NODE_ENV=production
 if (process.env['NODE_ENV'] === 'production') {
-  const distDir = path.join(PROJECT_ROOT, 'dist');
+  const distDir = process.env['TAMARA_DIST_DIR']
+    ? path.resolve(process.env['TAMARA_DIST_DIR'])
+    : path.join(PROJECT_ROOT, 'dist');
   app.use(express.static(distDir));
   app.get('*', (_req: Request, res: Response) => {
     res.sendFile(path.join(distDir, 'index.html'));
@@ -119,8 +122,38 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(400).json({ error: message });
 });
 
-app.listen(PORT, () => {
-  console.log(
-    `Tamara API running on http://localhost:${PORT} (SQLite ${getSqliteVersion()})`
-  );
-});
+const HOST = process.env['HOST'];
+const server = HOST
+  ? app.listen(PORT, HOST, () => {
+      console.log(
+        `Tamara API running on http://${HOST}:${PORT} (SQLite ${getSqliteVersion()})`
+      );
+    })
+  : app.listen(PORT, () => {
+      console.log(
+        `Tamara API running on http://localhost:${PORT} (SQLite ${getSqliteVersion()})`
+      );
+    });
+
+function shutdown(signal: string): void {
+  console.log(`Received ${signal}, shutting down Tamara...`);
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // Ignore if already closed
+    }
+    process.exit(0);
+  });
+  setTimeout(() => {
+    try {
+      db.close();
+    } catch {
+      // Ignore if already closed
+    }
+    process.exit(0);
+  }, 3000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

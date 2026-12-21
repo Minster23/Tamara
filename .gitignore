@@ -9,3 +9,8 @@ media/*
 __pycache__/
 *.pyc
 .DS_Store
+.flatpak-builder/
+flatpak-build/
+flatpak-repo/
+flatpak/.stage/
+*.flatpak

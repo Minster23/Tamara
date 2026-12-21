@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Tamara
+GenericName=Journal & Productivity Workspace
+Comment=Calm, local-first AI journaling and productivity workspace
+Exec=tamara
+Icon=io.github.minster23.Tamara
+Terminal=false
+Type=Application
+Categories=Office;Utility;TextEditor;
+Keywords=journal;notes;notion;markdown;kanban;gantt;ai;writing;workspace;
+StartupNotify=true
+StartupWMClass=io.github.minster23.Tamara

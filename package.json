@@ -11,7 +11,10 @@
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",
     "build:server": "tsc -p tsconfig.server.json",
-    "start": "NODE_ENV=production node dist-server/server/index.js"
+    "start": "NODE_ENV=production node dist-server/server/index.js",
+    "flatpak:install": "bash flatpak/build-flatpak.sh",
+    "flatpak:bundle": "bash flatpak/build-flatpak.sh --bundle",
+    "flatpak:run": "flatpak run io.github.minster23.Tamara"
   },
   "dependencies": {
     "express": "^4.21.2",
