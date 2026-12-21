@@ -14,3 +14,5 @@ flatpak-build/
 flatpak-repo/
 flatpak/.stage/
 *.flatpak
+.agents/
+skills-lock.json
