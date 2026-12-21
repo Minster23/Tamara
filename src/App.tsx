@@ -19,29 +19,49 @@ import {
   deletePage,
   getPreferences,
   listPages,
+  updatePreferences,
 } from './api/client';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { JournalEditorPage } from './pages/JournalEditorPage';
+import { ResponsiveProvider, useResponsive } from './responsive';
 
-export function App() {
+function TamaraShell() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { layout } = useResponsive();
 
   const [pages, setPages] = useState<JournalPageSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  const [sidebarOpen, setSidebarOpen] = useState(
+    layout.sidebarVariant === 'pinned'
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiRefreshTick, setAiRefreshTick] = useState(0);
-  const [editorTheme, setEditorTheme] = useState<PageTheme>('default');
   const [preferences, setPreferences] = useState<UserPreferences>({
     defaultTheme: 'default',
     defaultFont: 'sans',
     defaultWidth: 'standard',
   });
+
+  const activeTheme: PageTheme = preferences.defaultTheme;
+
+  const handleGlobalThemeChange = useCallback(
+    (nextTheme: PageTheme) => {
+      setPreferences((prev) => {
+        const next = { ...prev, defaultTheme: nextTheme };
+        void updatePreferences(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  // Sync sidebar open state when viewport crosses desktop <-> tablet/phone
+  useEffect(() => {
+    setSidebarOpen(layout.sidebarVariant === 'pinned');
+  }, [layout.sidebarVariant]);
 
   const loadPageList = useCallback(async (q = '') => {
     const items = await listPages(q);
@@ -54,7 +74,6 @@ export function App() {
     void getPreferences()
       .then((p) => {
         setPreferences(p);
-        setEditorTheme(p.defaultTheme);
       })
       .catch(() => {});
   }, []);
@@ -91,23 +110,31 @@ export function App() {
   }, []);
 
   const firstPage = pages.find((p) => !p.parentId) ?? pages[0];
+  const isOverlaySidebar = layout.sidebarVariant !== 'pinned';
 
   return (
     <div
-      data-theme={editorTheme}
-      className="h-screen w-screen flex overflow-hidden bg-canvas text-ink transition-colors duration-200"
+      data-theme={activeTheme}
+      data-viewport={layout.mode}
+      className="h-dvh w-screen flex overflow-hidden bg-canvas text-ink transition-colors duration-150"
     >
-      {/* Mobile backdrop when sidebar is open on small screens */}
-      {sidebarOpen && (
+      {/* Overlay backdrop on phone & tablet when sidebar drawer is open */}
+      {sidebarOpen && isOverlaySidebar && (
         <div
           aria-hidden="true"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/30 md:hidden animate-fade-in"
+          className="fixed inset-0 z-30 bg-black/40 animate-fade-in"
         />
       )}
 
       {sidebarOpen && (
-        <div className="fixed inset-y-0 left-0 z-40 md:static md:z-auto h-full">
+        <div
+          className={
+            isOverlaySidebar
+              ? 'fixed inset-y-0 left-0 z-40 h-full shadow-lg'
+              : 'static h-full shrink-0'
+          }
+        >
           <Sidebar
             pages={pages}
             searchQuery={searchQuery}
@@ -116,7 +143,7 @@ export function App() {
             onDeletePage={(id) => void handleDeletePage(id)}
             onOpenSettings={() => setSettingsOpen(true)}
             onCloseMobile={() => {
-              if (window.innerWidth < 768) setSidebarOpen(false);
+              if (isOverlaySidebar) setSidebarOpen(false);
             }}
           />
         </div>
@@ -146,7 +173,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => void handleCreatePage(null)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-sm font-medium transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-accent hover:bg-accent-hover text-accent-ink text-sm font-medium transition-colors duration-150"
                 >
                   <Plus className="w-4 h-4" />
                   <span>New page</span>
@@ -160,15 +187,17 @@ export function App() {
           element={
             <JournalEditorPage
               pages={pages}
+              activeTheme={activeTheme}
               preferences={preferences}
               aiRefreshTick={aiRefreshTick}
               onToggleSidebar={() => setSidebarOpen((v) => !v)}
+              onCreatePage={() => void handleCreatePage(null)}
               onOpenSettings={() => setSettingsOpen(true)}
               onPageSummaryChange={handlePageSummaryChange}
               onRefreshPages={async () => {
                 await loadPageList(searchQuery);
               }}
-              onThemeChange={setEditorTheme}
+              onChangeGlobalTheme={handleGlobalThemeChange}
             />
           }
         />
@@ -183,5 +212,13 @@ export function App() {
         onAiConfigSaved={() => setAiRefreshTick((t) => t + 1)}
       />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <ResponsiveProvider>
+      <TamaraShell />
+    </ResponsiveProvider>
   );
 }

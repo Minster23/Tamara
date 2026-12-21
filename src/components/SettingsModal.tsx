@@ -8,7 +8,6 @@ import {
   KeyRound,
   Loader2,
   Sliders,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import {
   uploadMedia,
 } from '../api/client';
 import { FONT_CLASSES, THEME_STYLES } from '../theme';
+import { useResponsive, type LayoutPreference } from '../responsive';
 
 type SettingsTab = 'ai' | 'preferences' | 'media';
 
@@ -54,6 +54,7 @@ export function SettingsModal({
   onAiConfigSaved,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const { layout, detectedMode, override, setOverride } = useResponsive();
 
   // AI BYOK state
   const [provider, setProvider] = useState<AiProvider>('gemini');
@@ -232,17 +233,26 @@ export function SettingsModal({
   };
 
   const meta = PROVIDER_META[provider];
+  const isPhone = layout.mode === 'phone';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Tamara Settings"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 ${
+        isPhone ? 'p-0' : 'p-4'
+      } animate-fade-in`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl h-[82vh] max-h-[660px] rounded-2xl bg-elevated text-ink border border-line shadow-2xl overflow-hidden flex flex-col sm:flex-row animate-scale-in"
+        className={`w-full bg-elevated text-ink border-line-strong shadow-lg overflow-hidden flex animate-scale-in ${
+          isPhone
+            ? 'h-full rounded-none border-0 flex-col'
+            : layout.mode === 'tablet'
+              ? 'max-w-2xl h-[82vh] max-h-[660px] rounded-xl border flex-row'
+              : 'max-w-3xl h-[82vh] max-h-[660px] rounded-xl border flex-row'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left Settings Nav */}
@@ -254,13 +264,13 @@ export function SettingsModal({
             <button
               type="button"
               onClick={() => setTab('ai')}
-              className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+              className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
                 tab === 'ai'
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:bg-surface-hover hover:text-ink'
               }`}
             >
-              <Sparkles className="w-4 h-4 shrink-0" />
+              <KeyRound className="w-4 h-4 shrink-0" />
               <span>AI Providers</span>
             </button>
             <button
@@ -486,8 +496,41 @@ export function SettingsModal({
                 </p>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-medium text-ink-muted">
-                    Default paper theme
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                    <span>Responsive layout</span>
+                    <span className="font-mono text-[11px] text-ink-subtle">
+                      Active: {layout.mode} ({layout.width}px)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(
+                      [
+                        { key: 'auto', label: `Auto (${detectedMode})` },
+                        { key: 'phone', label: 'Phone' },
+                        { key: 'tablet', label: 'Tablet' },
+                        { key: 'desktop', label: 'Desktop' },
+                      ] as Array<{ key: LayoutPreference; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setOverride(opt.key)}
+                        className={`py-2 px-2.5 rounded-md border text-xs font-medium transition-colors ${
+                          override === opt.key
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-line bg-canvas text-ink-muted hover:text-ink hover:bg-surface-hover'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                    <span>Workspace theme (applied to all pages)</span>
+                    <span className="text-ink-subtle">15 themes</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {PAGE_THEMES.map((themeKey) => {
@@ -503,16 +546,20 @@ export function SettingsModal({
                               defaultTheme: themeKey,
                             })
                           }
-                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors ${
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-md border text-xs font-medium transition-colors ${
                             active
                               ? 'border-accent bg-accent-soft text-accent'
                               : 'border-line bg-canvas text-ink-muted hover:text-ink hover:bg-surface-hover'
                           }`}
                         >
                           <span
-                            className={`w-4 h-4 rounded-full border ${t.swatch}`}
-                          />
-                          <span>{t.label}</span>
+                            className={`w-4 h-4 rounded-sm border shrink-0 flex items-center justify-center ${t.swatch}`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${t.accentDot}`}
+                            />
+                          </span>
+                          <span className="truncate">{t.label}</span>
                         </button>
                       );
                     })}

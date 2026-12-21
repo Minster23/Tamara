@@ -42,9 +42,93 @@ export const PAGE_THEMES = [
   'warm-paper',
   'sage',
   'lavender',
+  'sandstone',
+  'moss',
+  'ocean',
+  'terracotta',
+  'newsprint',
+  'nordic',
   'midnight',
+  'charcoal',
+  'forest-night',
+  'espresso',
+  'abyss',
 ] as const;
 export type PageTheme = (typeof PAGE_THEMES)[number];
+
+// Responsive Viewport Schema (phone < 640px, tablet 640-1023px, desktop >= 1024px)
+export const VIEWPORT_MODES = ['phone', 'tablet', 'desktop'] as const;
+export type ViewportMode = (typeof VIEWPORT_MODES)[number];
+
+export const RESPONSIVE_BREAKPOINTS = {
+  phoneMax: 639,
+  tabletMin: 640,
+  tabletMax: 1023,
+  desktopMin: 1024,
+} as const;
+
+export interface ResponsiveLayoutSchema {
+  mode: ViewportMode;
+  width: number;
+  sidebarVariant: 'drawer' | 'overlay' | 'pinned';
+  stylePanelVariant: 'sheet' | 'overlay' | 'docked';
+  kanbanColumns: 1 | 2 | 3;
+  showBottomNav: boolean;
+  isTouchLayout: boolean;
+}
+
+export function resolveViewportMode(width: number): ViewportMode {
+  if (width <= RESPONSIVE_BREAKPOINTS.phoneMax) return 'phone';
+  if (width <= RESPONSIVE_BREAKPOINTS.tabletMax) return 'tablet';
+  return 'desktop';
+}
+
+export function buildResponsiveSchema(
+  width: number,
+  overrideMode?: ViewportMode | 'auto'
+): ResponsiveLayoutSchema {
+  const mode: ViewportMode =
+    overrideMode && overrideMode !== 'auto'
+      ? overrideMode
+      : resolveViewportMode(width);
+
+  switch (mode) {
+    case 'phone':
+      return {
+        mode: 'phone',
+        width,
+        sidebarVariant: 'drawer',
+        stylePanelVariant: 'sheet',
+        kanbanColumns: 1,
+        showBottomNav: true,
+        isTouchLayout: true,
+      };
+    case 'tablet':
+      return {
+        mode: 'tablet',
+        width,
+        sidebarVariant: 'overlay',
+        stylePanelVariant: 'overlay',
+        kanbanColumns: 2,
+        showBottomNav: false,
+        isTouchLayout: true,
+      };
+    case 'desktop':
+      return {
+        mode: 'desktop',
+        width,
+        sidebarVariant: 'pinned',
+        stylePanelVariant: 'docked',
+        kanbanColumns: 3,
+        showBottomNav: false,
+        isTouchLayout: false,
+      };
+    default: {
+      const _exhaustive: never = mode;
+      throw new Error(`Unhandled viewport mode: ${String(_exhaustive)}`);
+    }
+  }
+}
 
 export const TEXT_COLORS = [
   'default',
@@ -208,6 +292,16 @@ export interface UserPreferences {
 }
 
 // Productivity Widget Types
+export const WIDGET_STYLES = [
+  'minimal',
+  'editorial',
+  'blueprint',
+  'elevated',
+  'glass',
+  'compact',
+] as const;
+export type WidgetStyle = (typeof WIDGET_STYLES)[number];
+
 export interface KanbanCard {
   id: string;
   title: string;
@@ -301,18 +395,21 @@ export interface SubpageBlock extends BaseBlock {
 export interface KanbanBlock extends BaseBlock {
   type: 'kanban';
   title: string;
+  widgetStyle?: WidgetStyle;
   columns: KanbanColumn[];
 }
 
 export interface TimelineBlock extends BaseBlock {
   type: 'timeline';
   title: string;
+  widgetStyle?: WidgetStyle;
   items: TimelineItem[];
 }
 
 export interface GanttBlock extends BaseBlock {
   type: 'gantt';
   title: string;
+  widgetStyle?: WidgetStyle;
   tasks: GanttTask[];
 }
 
@@ -328,14 +425,31 @@ export type JournalBlock =
   | TimelineBlock
   | GanttBlock;
 
+export const COVER_ASPECT_RATIOS = [
+  '3:1',
+  '21:9',
+  '16:9',
+  '4:1',
+  '4:3',
+  '1:1',
+] as const;
+export type CoverAspectRatio = (typeof COVER_ASPECT_RATIOS)[number];
+
 export type PageCover =
   | { type: 'none' }
-  | { type: 'gradient'; value: string }
-  | { type: 'solid'; value: string }
-  | { type: 'image'; value: string; mediaId?: MediaId };
+  | { type: 'gradient'; value: string; aspectRatio?: CoverAspectRatio }
+  | { type: 'solid'; value: string; aspectRatio?: CoverAspectRatio }
+  | {
+      type: 'image';
+      value: string;
+      mediaId?: MediaId;
+      aspectRatio?: CoverAspectRatio;
+    };
 
 export interface PageDecoration {
   icon: string;
+  iconMediaId?: MediaId;
+  iconRatio?: '1:1' | '4:3' | '3:4' | '16:9';
   cover: PageCover;
   font: PageFont;
   width: PageWidth;
@@ -474,6 +588,7 @@ export function createBlock(type: BlockType, text = ''): JournalBlock {
         id,
         type: 'kanban',
         title: text || 'Kanban Board',
+        widgetStyle: 'minimal',
         columns: [
           {
             id: createShortId('col'),
@@ -501,6 +616,7 @@ export function createBlock(type: BlockType, text = ''): JournalBlock {
         id,
         type: 'timeline',
         title: text || 'Project Timeline',
+        widgetStyle: 'editorial',
         items: [
           {
             id: createShortId('tl'),
@@ -529,7 +645,8 @@ export function createBlock(type: BlockType, text = ''): JournalBlock {
       return {
         id,
         type: 'gantt',
-        title: text || 'Gantt Schedule',
+        title: text || 'Gantt Agenda',
+        widgetStyle: 'blueprint',
         tasks: [
           {
             id: createShortId('gt'),
@@ -544,7 +661,7 @@ export function createBlock(type: BlockType, text = ''): JournalBlock {
             title: 'Core Execution',
             startDate: addDaysIso(2),
             endDate: addDaysIso(8),
-            progress: 45,
+            progress: 100,
             color: 'amber',
           },
           {
@@ -552,7 +669,7 @@ export function createBlock(type: BlockType, text = ''): JournalBlock {
             title: 'Review & Polish',
             startDate: addDaysIso(7),
             endDate: addDaysIso(11),
-            progress: 10,
+            progress: 100,
             color: 'sky',
           },
         ],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CheckSquare,
@@ -11,7 +11,7 @@ import {
   List,
   Minus,
   Quote,
-  Sparkles,
+  StickyNote,
   Type,
 } from 'lucide-react';
 import {
@@ -28,6 +28,7 @@ import { BlockItem } from './BlockItem';
 
 interface BlockEditorProps {
   content: PageContent;
+  readOnly?: boolean;
   onChange: (content: PageContent) => void;
   onUploadImage: (file: File) => Promise<MediaAsset>;
   onCreateSubpage: (replaceIndex?: number) => Promise<void>;
@@ -43,7 +44,7 @@ const WRITING_BLOCKS: ReadonlyArray<{
   { type: 'heading_2', label: 'Heading', icon: Heading2 },
   { type: 'todo', label: 'To-do', icon: CheckSquare },
   { type: 'bullet_list', label: 'List', icon: List },
-  { type: 'callout', label: 'Callout', icon: Sparkles },
+  { type: 'callout', label: 'Callout', icon: StickyNote },
   { type: 'quote', label: 'Quote', icon: Quote },
   { type: 'image', label: 'Image', icon: ImagePlus },
   { type: 'code', label: 'Code', icon: Code },
@@ -63,6 +64,7 @@ const WORKSPACE_WIDGETS: ReadonlyArray<{
 
 export function BlockEditor({
   content,
+  readOnly = false,
   onChange,
   onUploadImage,
   onCreateSubpage,
@@ -72,24 +74,74 @@ export function BlockEditor({
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
 
+  const dragStateRef = useRef<{
+    active: boolean;
+    fromIndex: number;
+    overIndex: number;
+  }>({ active: false, fromIndex: -1, overIndex: -1 });
+
   const updateBlocks = (blocks: JournalBlock[]) => {
     onChange({ version: 1, blocks });
   };
 
-  const handleDropBlock = (targetIndex: number) => {
-    if (draggedIndex === null || draggedIndex === targetIndex) {
-      setDraggedIndex(null);
-      setDropTargetIndex(null);
+  const reorderBlock = (fromIndex: number, targetIndex: number) => {
+    if (
+      fromIndex < 0 ||
+      targetIndex < 0 ||
+      fromIndex === targetIndex ||
+      fromIndex >= content.blocks.length ||
+      targetIndex >= content.blocks.length
+    ) {
       return;
     }
     const next = [...content.blocks];
-    const [moved] = next.splice(draggedIndex, 1);
+    const [moved] = next.splice(fromIndex, 1);
     if (moved) {
       next.splice(targetIndex, 0, moved);
       updateBlocks(next);
     }
-    setDraggedIndex(null);
-    setDropTargetIndex(null);
+  };
+
+  // Unified Pointer Events drag-and-drop (works on mobile touch, tablet, and desktop mouse)
+  useEffect(() => {
+    if (draggedIndex === null) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!dragStateRef.current.active) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const blockWrapper = el?.closest<HTMLElement>('[data-block-index]');
+      if (blockWrapper) {
+        const idx = Number(blockWrapper.dataset['blockIndex']);
+        if (!Number.isNaN(idx) && idx !== dragStateRef.current.overIndex) {
+          dragStateRef.current.overIndex = idx;
+          setDropTargetIndex(idx);
+        }
+      }
+    };
+
+    const finishDrag = () => {
+      if (!dragStateRef.current.active) return;
+      const { fromIndex, overIndex } = dragStateRef.current;
+      dragStateRef.current = { active: false, fromIndex: -1, overIndex: -1 };
+      setDraggedIndex(null);
+      setDropTargetIndex(null);
+      reorderBlock(fromIndex, overIndex);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+    };
+  });
+
+  const handleStartPointerDrag = (index: number) => {
+    dragStateRef.current = { active: true, fromIndex: index, overIndex: index };
+    setDraggedIndex(index);
+    setDropTargetIndex(index);
   };
 
   const handleUpdateBlock = (index: number, updated: JournalBlock) => {
@@ -174,83 +226,81 @@ export function BlockEditor({
   let numberedCounter = 0;
 
   return (
-    <div className="space-y-1.5 pb-28">
-      {content.blocks.map((block, index) => {
-        if (block.type === 'numbered_list') {
-          numberedCounter += 1;
-        } else {
-          numberedCounter = 0;
-        }
+    <div className="relative flex flex-col">
+      <div className={`space-y-1.5 pb-10 ${draggedIndex !== null ? 'select-none' : ''}`}>
+        {content.blocks.map((block, index) => {
+          if (block.type === 'numbered_list') {
+            numberedCounter += 1;
+          } else {
+            numberedCounter = 0;
+          }
 
-        return (
-          <BlockItem
-            key={block.id}
-            block={block}
-            index={index}
-            total={content.blocks.length}
-            numberedIndex={numberedCounter}
-            autoFocus={focusedBlockId === block.id}
-            isDragging={draggedIndex === index}
-            isDropTarget={
-              dropTargetIndex === index &&
-              draggedIndex !== null &&
-              draggedIndex !== index
-            }
-            onDragStart={() => setDraggedIndex(index)}
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (dropTargetIndex !== index) setDropTargetIndex(index);
-            }}
-            onDrop={() => handleDropBlock(index)}
-            onDragEnd={() => {
-              setDraggedIndex(null);
-              setDropTargetIndex(null);
-            }}
-            onChange={(updated) => handleUpdateBlock(index, updated)}
-            onInsertBelow={(type) => handleInsertBelow(index, type)}
-            onConvertType={(type) => handleConvertType(index, type)}
-            onDelete={() => handleDeleteBlock(index)}
-            onDuplicate={() => handleDuplicateBlock(index)}
-            onMove={(dir) => handleMoveBlock(index, dir)}
-            onUploadImage={onUploadImage}
-            onOpenSubpage={onOpenSubpage}
-            onCreateSubpageBlock={() => void onCreateSubpage(index)}
-          />
-        );
-      })}
-
-      {/* Calm, Grouped Quick Insert Footer */}
-      <div className="pt-8 mt-8 border-t border-line space-y-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-ink-subtle mr-1.5">Add</span>
-          {WRITING_BLOCKS.map(({ type, label, icon: Icon }) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => handleAppendBlock(type)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-            >
-              <Icon className="w-3.5 h-3.5 text-ink-subtle" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-ink-subtle mr-1.5">Widgets</span>
-          {WORKSPACE_WIDGETS.map(({ type, label, icon: Icon }) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => handleAppendBlock(type)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-surface/60 hover:bg-accent-soft hover:text-accent hover:border-accent/40 text-xs font-medium text-ink transition-colors"
-            >
-              <Icon className="w-3.5 h-3.5 text-accent" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+          return (
+            <BlockItem
+              key={block.id}
+              block={block}
+              index={index}
+              total={content.blocks.length}
+              numberedIndex={numberedCounter}
+              readOnly={readOnly}
+              autoFocus={!readOnly && focusedBlockId === block.id}
+              isDragging={draggedIndex === index}
+              isDropTarget={
+                dropTargetIndex === index &&
+                draggedIndex !== null &&
+                draggedIndex !== index
+              }
+              onPointerDragStart={() => handleStartPointerDrag(index)}
+              onChange={(updated) => handleUpdateBlock(index, updated)}
+              onInsertBelow={(type) => handleInsertBelow(index, type)}
+              onConvertType={(type) => handleConvertType(index, type)}
+              onDelete={() => handleDeleteBlock(index)}
+              onDuplicate={() => handleDuplicateBlock(index)}
+              onMove={(dir) => handleMoveBlock(index, dir)}
+              onUploadImage={onUploadImage}
+              onOpenSubpage={onOpenSubpage}
+              onCreateSubpageBlock={() => void onCreateSubpage(index)}
+            />
+          );
+        })}
       </div>
+
+      {/* Sticky Bottom Add & Widgets Bar (hidden in Mobile Read Mode) */}
+      {!readOnly && (
+        <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-2 px-4 sm:px-3 py-3 border-t border-line bg-canvas space-y-2">
+          <div className="flex items-center gap-1 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+            <span className="text-xs text-ink-subtle mr-1.5 shrink-0">Add</span>
+            {WRITING_BLOCKS.map(({ type, label, icon: Icon }) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => handleAppendBlock(type)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors duration-150 shrink-0"
+              >
+                <Icon className="w-3.5 h-3.5 text-ink-subtle" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+            <span className="text-xs text-ink-subtle mr-1.5 shrink-0">
+              Widgets
+            </span>
+            {WORKSPACE_WIDGETS.map(({ type, label, icon: Icon }) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => handleAppendBlock(type)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line bg-surface/60 hover:bg-accent-soft hover:text-accent hover:border-accent/40 text-xs font-medium text-ink transition-colors duration-150 shrink-0"
+              >
+                <Icon className="w-3.5 h-3.5 text-accent" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

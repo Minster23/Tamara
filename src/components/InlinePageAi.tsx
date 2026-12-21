@@ -6,10 +6,11 @@ import {
   Copy,
   KeyRound,
   Loader2,
+  MessageSquareText,
   Plus,
   Send,
   Settings,
-  Sparkles,
+  StickyNote,
   Trash2,
 } from 'lucide-react';
 import {
@@ -145,7 +146,7 @@ export function InlinePageAi({
   return (
     <section
       ref={containerRef}
-      className="mb-6 rounded-xl border border-line bg-surface/60 transition-colors"
+      className="mb-6 rounded-lg border border-line bg-surface/60 transition-colors duration-150"
     >
       {/* Quiet compact trigger bar */}
       <div className="px-3.5 py-2 flex items-center justify-between gap-2">
@@ -157,13 +158,13 @@ export function InlinePageAi({
           }}
           className="flex items-center gap-2 min-w-0 flex-1 text-left"
         >
-          <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
+          <MessageSquareText className="w-3.5 h-3.5 text-accent shrink-0" />
           <span className="text-xs font-medium text-ink">Page AI</span>
           <span className="text-xs text-ink-subtle truncate">
-            Scoped to “{page.title || 'Untitled'}”
+            {page.title || 'Untitled'}
           </span>
           {pageHistory.length > 0 && (
-            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-accent-soft text-accent font-medium shrink-0">
+            <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-accent-soft text-accent font-medium shrink-0">
               {pageHistory.length}
             </span>
           )}
@@ -333,7 +334,7 @@ export function InlinePageAi({
                       onClick={() => onInsertCallout(item.response)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-line hover:bg-surface-hover text-ink text-xs font-medium transition-colors"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-accent" />
+                      <StickyNote className="w-3.5 h-3.5 text-accent" />
                       <span>Insert as callout</span>
                     </button>
                   </div>

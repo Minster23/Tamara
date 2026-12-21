@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { JournalPageSummary, PageId } from '../../shared/types';
+import { PageIcon } from './PageIcon';
 
 interface SidebarProps {
   pages: JournalPageSummary[];
@@ -103,9 +104,11 @@ export function Sidebar({
                   <ChevronDown className="w-3.5 h-3.5" />
                 )}
               </button>
-              <span className="text-sm shrink-0" aria-hidden="true">
-                {page.decoration.icon}
-              </span>
+              <PageIcon
+                icon={page.decoration.icon}
+                ratio={page.decoration.iconRatio}
+                size="xs"
+              />
               <span className="truncate text-[13.5px]">
                 {page.title || 'Untitled'}
               </span>
@@ -231,9 +234,11 @@ export function Sidebar({
                         : 'text-ink-muted hover:bg-surface-hover hover:text-ink'
                     }`}
                   >
-                    <span className="shrink-0" aria-hidden="true">
-                      {page.decoration.icon}
-                    </span>
+                    <PageIcon
+                      icon={page.decoration.icon}
+                      ratio={page.decoration.iconRatio}
+                      size="xs"
+                    />
                     <span className="truncate">{page.title || 'Untitled'}</span>
                   </div>
                 );

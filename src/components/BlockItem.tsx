@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   BG_COLORS,
@@ -30,6 +31,8 @@ import {
   KanbanWidget,
   TimelineWidget,
 } from './ProductivityWidgets';
+import { PageIcon } from './PageIcon';
+import { useResponsive } from '../responsive';
 
 export const BLOCK_MENU_ITEMS: ReadonlyArray<{
   type: BlockType;
@@ -59,13 +62,11 @@ interface BlockItemProps {
   index: number;
   total: number;
   numberedIndex: number;
+  readOnly?: boolean;
   autoFocus: boolean;
   isDragging: boolean;
   isDropTarget: boolean;
-  onDragStart: () => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onDrop: () => void;
-  onDragEnd: () => void;
+  onPointerDragStart: () => void;
   onChange: (updated: JournalBlock) => void;
   onInsertBelow: (type?: BlockType) => void;
   onConvertType: (type: BlockType) => void;
@@ -153,13 +154,11 @@ export function BlockItem({
   index,
   total,
   numberedIndex,
+  readOnly = false,
   autoFocus,
   isDragging,
   isDropTarget,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
+  onPointerDragStart,
   onChange,
   onInsertBelow,
   onConvertType,
@@ -177,6 +176,8 @@ export function BlockItem({
   const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { layout } = useResponsive();
+  const isPhone = layout.mode === 'phone';
 
   const style = block.style ?? DEFAULT_BLOCK_STYLE;
   const textColorClass = TEXT_COLOR_CLASSES[style.color];
@@ -296,6 +297,175 @@ export function BlockItem({
     }
   };
 
+  const renderReadOnlyContent = () => {
+    switch (block.type) {
+      case 'heading_1':
+        return block.text ? (
+          <h2
+            className={`font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight leading-snug pt-3 ${textColorClass}`}
+          >
+            {block.text}
+          </h2>
+        ) : null;
+      case 'heading_2':
+        return block.text ? (
+          <h3
+            className={`text-xl font-semibold tracking-tight leading-snug pt-2 ${textColorClass}`}
+          >
+            {block.text}
+          </h3>
+        ) : null;
+      case 'heading_3':
+        return block.text ? (
+          <h4 className={`text-lg font-semibold leading-snug pt-1 ${textColorClass}`}>
+            {block.text}
+          </h4>
+        ) : null;
+      case 'bullet_list':
+        return (
+          <div className="flex items-start gap-2.5">
+            <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-ink-subtle shrink-0" />
+            <p className={`text-base leading-7 whitespace-pre-wrap ${textColorClass}`}>
+              {block.text}
+            </p>
+          </div>
+        );
+      case 'numbered_list':
+        return (
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 text-sm font-medium text-ink-subtle shrink-0 min-w-[1.25rem]">
+              {numberedIndex}.
+            </span>
+            <p className={`text-base leading-7 whitespace-pre-wrap ${textColorClass}`}>
+              {block.text}
+            </p>
+          </div>
+        );
+      case 'todo':
+        return (
+          <div className="flex items-start gap-2.5">
+            <span
+              className={`mt-1.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                block.checked
+                  ? 'bg-accent border-accent text-accent-ink'
+                  : 'border-line-strong'
+              }`}
+            >
+              {block.checked && <Check className="w-3 h-3 stroke-[3]" />}
+            </span>
+            <p
+              className={`text-base leading-7 whitespace-pre-wrap ${textColorClass} ${
+                block.checked ? 'line-through text-ink-subtle' : ''
+              }`}
+            >
+              {block.text}
+            </p>
+          </div>
+        );
+      case 'quote':
+        return (
+          <blockquote className="border-l-2 border-accent pl-4 py-0.5">
+            <p
+              className={`text-base italic leading-7 text-ink-muted whitespace-pre-wrap ${textColorClass}`}
+            >
+              {block.text}
+            </p>
+          </blockquote>
+        );
+      case 'callout':
+        return (
+          <div className="flex items-start gap-3 p-3.5 rounded-lg border border-line bg-accent-soft/60">
+            <span className="w-7 text-lg text-center shrink-0" aria-hidden="true">
+              {block.icon}
+            </span>
+            <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-wrap ${textColorClass}`}>
+              {block.text}
+            </p>
+          </div>
+        );
+      case 'code':
+        return (
+          <div className="rounded-lg border border-line bg-surface overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-line text-xs text-ink-subtle">
+              <span className="font-mono text-ink-muted">{block.language}</span>
+              <span>Code</span>
+            </div>
+            <pre className="p-3.5 font-mono text-xs sm:text-sm leading-relaxed text-ink overflow-x-auto">
+              <code>{block.text}</code>
+            </pre>
+          </div>
+        );
+      case 'divider':
+        return <hr className="my-4 border-line" />;
+      case 'image':
+        return block.url ? (
+          <figure className="space-y-1.5 my-1">
+            <div className="overflow-hidden rounded-lg border border-line bg-surface">
+              <img
+                src={block.url}
+                alt={block.caption || 'Journal image'}
+                className="w-full max-h-[460px] object-cover"
+              />
+            </div>
+            {block.caption && (
+              <figcaption className="text-xs italic text-ink-muted">
+                {block.caption}
+              </figcaption>
+            )}
+          </figure>
+        ) : null;
+      case 'paragraph':
+        return block.text ? (
+          <p className={`text-base leading-7 whitespace-pre-wrap ${textColorClass}`}>
+            {block.text}
+          </p>
+        ) : null;
+      case 'subpage':
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              if (block.targetPageId) onOpenSubpage(block.targetPageId);
+            }}
+            className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border border-line bg-surface/60 hover:bg-surface-hover text-left transition-colors"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PageIcon icon={block.icon || '📄'} size="sm" />
+              <span className="text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 truncate">
+                {block.title || 'Untitled sub-page'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 text-xs text-ink-subtle shrink-0">
+              <FileText className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" />
+            </div>
+          </button>
+        );
+      case 'kanban':
+        return <KanbanWidget block={block} readOnly onChange={onChange} />;
+      case 'timeline':
+        return <TimelineWidget block={block} readOnly onChange={onChange} />;
+      case 'gantt':
+        return <GanttWidget block={block} readOnly onChange={onChange} />;
+      default: {
+        const _exhaustive: never = block;
+        throw new Error(`Unhandled block type: ${String(_exhaustive)}`);
+      }
+    }
+  };
+
+  if (readOnly) {
+    const rendered = renderReadOnlyContent();
+    if (!rendered) return null;
+    return (
+      <div
+        className={`rounded-md py-1 ${block.type !== 'callout' ? bgColorClass : ''}`}
+      >
+        {rendered}
+      </div>
+    );
+  }
+
   const renderContent = () => {
     switch (block.type) {
       case 'heading_1':
@@ -307,7 +477,7 @@ export function BlockItem({
             onChange={(e) => handleTextChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Heading 1"
-            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-2xl sm:text-[1.75rem] font-bold tracking-tight leading-snug pt-3 placeholder:text-ink-subtle ${textColorClass}`}
+            className={`w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight leading-snug pt-3 placeholder:text-ink-subtle ${textColorClass}`}
           />
         );
       case 'heading_2':
@@ -553,9 +723,7 @@ export function BlockItem({
             className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-line bg-surface/60 hover:bg-surface-hover text-left transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-base shrink-0" aria-hidden="true">
-                {block.icon || '📄'}
-              </span>
+              <PageIcon icon={block.icon || '📄'} size="sm" />
               <span className="text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 truncate">
                 {block.title || 'Untitled sub-page'}
               </span>
@@ -579,44 +747,166 @@ export function BlockItem({
     }
   };
 
+  const blockOptionsContent = (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center justify-between gap-1 pb-2 border-b border-line">
+        <button
+          type="button"
+          disabled={index === 0}
+          aria-label="Move block up"
+          onClick={() => {
+            onMove(-1);
+            setMenuOpen(false);
+          }}
+          className="flex-1 min-h-9 inline-flex items-center justify-center gap-1 rounded-md hover:bg-surface-hover disabled:opacity-30"
+          title="Move up"
+        >
+          <ArrowUp className="w-3.5 h-3.5" />
+          {isPhone && <span>Up</span>}
+        </button>
+        <button
+          type="button"
+          disabled={index === total - 1}
+          aria-label="Move block down"
+          onClick={() => {
+            onMove(1);
+            setMenuOpen(false);
+          }}
+          className="flex-1 min-h-9 inline-flex items-center justify-center gap-1 rounded-md hover:bg-surface-hover disabled:opacity-30"
+          title="Move down"
+        >
+          <ArrowDown className="w-3.5 h-3.5" />
+          {isPhone && <span>Down</span>}
+        </button>
+        <button
+          type="button"
+          aria-label="Duplicate block"
+          onClick={() => {
+            onDuplicate();
+            setMenuOpen(false);
+          }}
+          className="flex-1 min-h-9 inline-flex items-center justify-center gap-1 rounded-md hover:bg-surface-hover"
+          title="Duplicate"
+        >
+          <Copy className="w-3.5 h-3.5" />
+          {isPhone && <span>Copy</span>}
+        </button>
+        <button
+          type="button"
+          aria-label="Delete block"
+          onClick={() => {
+            onDelete();
+            setMenuOpen(false);
+          }}
+          className="flex-1 min-h-9 inline-flex items-center justify-center gap-1 rounded-md hover:bg-danger-soft text-danger"
+          title="Delete"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          {isPhone && <span>Delete</span>}
+        </button>
+      </div>
+
+      <div>
+        <div className="px-1 mb-1.5 text-xs font-medium text-ink-subtle">
+          Turn into
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          {BLOCK_MENU_ITEMS.slice(0, 10).map((item) => (
+            <button
+              key={item.type}
+              type="button"
+              onClick={() => {
+                onConvertType(item.type);
+                setMenuOpen(false);
+              }}
+              className={`text-left px-2.5 py-2 rounded-md hover:bg-surface-hover truncate ${
+                block.type === item.type
+                  ? 'font-medium text-accent bg-accent-soft'
+                  : 'text-ink-muted'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="px-1 mb-1.5 text-xs font-medium text-ink-subtle">
+          Text tone
+        </div>
+        <div className="flex flex-wrap gap-1.5 px-1">
+          {TEXT_COLORS.slice(0, 5).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => updateStyle({ color: c })}
+              className={`min-w-8 min-h-8 px-2 py-1 rounded-md border text-xs ${
+                style.color === c
+                  ? 'border-accent bg-accent-soft font-medium'
+                  : 'border-line'
+              } ${TEXT_COLOR_CLASSES[c]}`}
+            >
+              A
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="px-1 mb-1.5 text-xs font-medium text-ink-subtle">
+          Background
+        </div>
+        <div className="flex flex-wrap gap-2 px-1">
+          {(['none', 'gray', 'blue', 'rose'] as BgColor[]).map((bg) => (
+            <button
+              key={bg}
+              type="button"
+              aria-label={`Background ${bg}`}
+              onClick={() => updateStyle({ background: bg })}
+              className={`w-7 h-7 rounded-md border ${
+                style.background === bg
+                  ? 'border-accent ring-1 ring-accent'
+                  : 'border-line'
+              } ${BG_COLOR_CLASSES[bg]}`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
-      onDragOver={onDragOver}
-      onDrop={(e) => {
-        e.preventDefault();
-        onDrop();
-      }}
+      data-block-index={index}
       className={`group relative flex items-start gap-1.5 rounded-lg px-2 py-1 -mx-2 transition-all ${
         block.type !== 'callout' ? bgColorClass : ''
-      } ${isDragging ? 'opacity-40' : ''} ${
+      } ${isDragging ? 'opacity-45 bg-accent-soft/40' : ''} ${
         isDropTarget ? 'ring-2 ring-accent/70' : ''
       }`}
     >
-      {/* Left Hover Gutter with Drag Handle */}
-      <div className="flex items-center gap-0.5 pt-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+      {/* Left Gutter with Pointer-Event Drag Handle (works on Mobile Touch & Desktop Mouse) */}
+      <div className="flex items-center gap-0.5 pt-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity duration-150 shrink-0">
         <button
           type="button"
-          draggable
           aria-label="Drag to reorder block"
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', block.id);
-            onDragStart();
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onPointerDragStart();
           }}
-          onDragEnd={onDragEnd}
           title="Drag to reorder"
-          className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle cursor-grab active:cursor-grabbing"
+          className="p-1.5 md:p-0.5 rounded hover:bg-surface-hover text-ink-subtle cursor-grab active:cursor-grabbing touch-none select-none"
         >
-          <GripVertical className="w-3.5 h-3.5" />
+          <GripVertical className="w-4 h-4 md:w-3.5 md:h-3.5" />
         </button>
         <button
           type="button"
           aria-label="Add block below"
           title="Add block below"
           onClick={() => onInsertBelow('paragraph')}
-          className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
+          className="p-1.5 md:p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4 md:w-3.5 md:h-3.5" />
         </button>
         <div className="relative">
           <button
@@ -624,135 +914,43 @@ export function BlockItem({
             aria-label="Block options"
             title="Block options"
             onClick={() => setMenuOpen((v) => !v)}
-            className="p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
+            className="p-1.5 md:p-0.5 rounded hover:bg-surface-hover text-ink-subtle hover:text-ink"
           >
-            <MoreHorizontal className="w-3.5 h-3.5" />
+            <MoreHorizontal className="w-4 h-4 md:w-3.5 md:h-3.5" />
           </button>
 
-          {menuOpen && (
-            <div className="absolute left-0 top-6 z-40 w-60 rounded-xl border border-line bg-elevated text-ink shadow-xl p-2 space-y-2.5 text-xs animate-scale-in">
-              <div className="flex items-center justify-between px-1 pb-1.5 border-b border-line">
-                <button
-                  type="button"
-                  disabled={index === 0}
-                  aria-label="Move block up"
-                  onClick={() => {
-                    onMove(-1);
-                    setMenuOpen(false);
-                  }}
-                  className="p-1.5 rounded-md hover:bg-surface-hover disabled:opacity-30"
-                  title="Move up"
+          {menuOpen &&
+            (isPhone ? (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Block settings"
+                className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 animate-fade-in"
+                onClick={() => setMenuOpen(false)}
+              >
+                <div
+                  className="w-full max-w-md rounded-xl border border-line-strong bg-elevated text-ink shadow-lg p-4 space-y-3 animate-scale-in"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={index === total - 1}
-                  aria-label="Move block down"
-                  onClick={() => {
-                    onMove(1);
-                    setMenuOpen(false);
-                  }}
-                  className="p-1.5 rounded-md hover:bg-surface-hover disabled:opacity-30"
-                  title="Move down"
-                >
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Duplicate block"
-                  onClick={() => {
-                    onDuplicate();
-                    setMenuOpen(false);
-                  }}
-                  className="p-1.5 rounded-md hover:bg-surface-hover"
-                  title="Duplicate"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Delete block"
-                  onClick={() => {
-                    onDelete();
-                    setMenuOpen(false);
-                  }}
-                  className="p-1.5 rounded-md hover:bg-danger-soft text-danger"
-                  title="Delete"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div>
-                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
-                  Turn into
-                </div>
-                <div className="grid grid-cols-2 gap-0.5">
-                  {BLOCK_MENU_ITEMS.slice(0, 10).map((item) => (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">Block settings</span>
                     <button
-                      key={item.type}
                       type="button"
-                      onClick={() => {
-                        onConvertType(item.type);
-                        setMenuOpen(false);
-                      }}
-                      className={`text-left px-2 py-1 rounded-md hover:bg-surface-hover truncate ${
-                        block.type === item.type
-                          ? 'font-medium text-accent bg-accent-soft'
-                          : 'text-ink-muted'
-                      }`}
+                      aria-label="Close block settings"
+                      onClick={() => setMenuOpen(false)}
+                      className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover"
                     >
-                      {item.label}
+                      <X className="w-4 h-4" />
                     </button>
-                  ))}
+                  </div>
+                  {blockOptionsContent}
                 </div>
               </div>
-
-              <div>
-                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
-                  Text tone
-                </div>
-                <div className="flex flex-wrap gap-1 px-1">
-                  {TEXT_COLORS.slice(0, 5).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => updateStyle({ color: c })}
-                      className={`px-2 py-0.5 rounded-md border text-xs ${
-                        style.color === c
-                          ? 'border-accent bg-accent-soft font-medium'
-                          : 'border-line'
-                      } ${TEXT_COLOR_CLASSES[c]}`}
-                    >
-                      A
-                    </button>
-                  ))}
-                </div>
+            ) : (
+              <div className="absolute left-0 top-6 z-40 w-60 rounded-lg border border-line-strong bg-elevated text-ink shadow-md p-2.5 animate-scale-in">
+                {blockOptionsContent}
               </div>
-
-              <div>
-                <div className="px-1.5 mb-1 text-xs font-medium text-ink-subtle">
-                  Background
-                </div>
-                <div className="flex flex-wrap gap-1.5 px-1">
-                  {(['none', 'gray', 'blue', 'rose'] as BgColor[]).map((bg) => (
-                    <button
-                      key={bg}
-                      type="button"
-                      aria-label={`Background ${bg}`}
-                      onClick={() => updateStyle({ background: bg })}
-                      className={`w-5 h-5 rounded-md border ${
-                        style.background === bg
-                          ? 'border-accent ring-1 ring-accent'
-                          : 'border-line'
-                      } ${BG_COLOR_CLASSES[bg]}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+            ))}
         </div>
       </div>
 
@@ -762,7 +960,7 @@ export function BlockItem({
 
         {/* Slash Command Menu with Keyboard Selection */}
         {slashOpen && filteredSlashItems.length > 0 && (
-          <div className="absolute left-0 top-full mt-1 z-40 w-64 max-h-72 overflow-y-auto rounded-xl border border-line bg-elevated text-ink shadow-xl p-1.5 animate-scale-in">
+          <div className="absolute left-0 top-full mt-1 z-40 w-64 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-elevated text-ink shadow-md p-1.5 animate-scale-in">
             <div className="px-2.5 py-1 text-xs font-medium text-ink-subtle">
               Insert block
             </div>

@@ -33,7 +33,8 @@ This guide documents the codebase structure, TypeScript type architecture, codin
   - Wires Express JSON middleware, static `/media` route, `/api/pages`, `/api/media`, `/api/ai`, `/api/settings/preferences`, `/api/health`, and production SPA fallback.
 
 ### Frontend (`src/`)
-- `src/pages/JournalEditorPage.tsx` — Deep-linked journal page editor (`/page/:pageId`) with nested breadcrumbs, child sub-page strip, inline Page AI, autosave (`Saved`), and Decoration Panel.
+- `src/responsive.tsx` — `ResponsiveProvider` & `useResponsive()` implementing the 3-state viewport schema (`phone` / `tablet` / `desktop`) with live resize detection and optional layout preview override.
+- `src/pages/JournalEditorPage.tsx` — Deep-linked journal page editor (`/page/:pageId`) with responsive top bar / phone bottom nav, nested breadcrumbs, child sub-page strip, inline Page AI, autosave (`Saved`), and Style Panel.
 - `src/components/SettingsModal.tsx` — Unified Gear-icon Settings modal with BYOK AI Providers, Preferences, and Media Library tabs.
 - `src/components/ProductivityWidgets.tsx` — Interactive `KanbanWidget`, `TimelineWidget`, and `GanttWidget` persisted as JSON blocks.
 - `src/components/InlinePageAi.tsx` — Per-page inline AI assistant embedded directly inside each page with isolated page-scoped context and history.

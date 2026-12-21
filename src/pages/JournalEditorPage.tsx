@@ -6,10 +6,12 @@ import {
   ChevronRight,
   FilePlus2,
   Loader2,
+  MessageSquareText,
   Palette,
   PanelLeft,
+  Pencil,
+  Plus,
   Settings,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import {
@@ -17,6 +19,7 @@ import {
   createBlock,
   createBlockId,
   createDefaultDecoration,
+  type CoverAspectRatio,
   type JournalPage,
   type JournalPageSummary,
   type MediaAsset,
@@ -39,37 +42,45 @@ import { DecorationPanel } from '../components/DecorationPanel';
 import { InlinePageAi } from '../components/InlinePageAi';
 import { JsonInspectorModal } from '../components/JsonInspectorModal';
 import { PageHeader } from '../components/PageHeader';
+import { PageIcon } from '../components/PageIcon';
+import { useResponsive } from '../responsive';
 import { FONT_CLASSES } from '../theme';
 
 type SaveStatus = 'saved' | 'saving' | 'error';
 
 interface JournalEditorPageProps {
   pages: JournalPageSummary[];
+  activeTheme: PageTheme;
   preferences: UserPreferences;
   aiRefreshTick: number;
   onToggleSidebar: () => void;
+  onCreatePage: () => void;
   onOpenSettings: () => void;
   onPageSummaryChange: (summary: JournalPageSummary) => void;
   onRefreshPages: () => Promise<void>;
-  onThemeChange: (theme: PageTheme) => void;
+  onChangeGlobalTheme: (theme: PageTheme) => void;
 }
 
 export function JournalEditorPage({
   pages,
+  activeTheme,
   preferences,
   aiRefreshTick,
   onToggleSidebar,
+  onCreatePage,
   onOpenSettings,
   onPageSummaryChange,
   onRefreshPages,
-  onThemeChange,
+  onChangeGlobalTheme,
 }: JournalEditorPageProps) {
   const { pageId } = useParams<{ pageId: string }>();
   const navigate = useNavigate();
+  const { layout } = useResponsive();
 
   const [activePage, setActivePage] = useState<JournalPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [decorateOpen, setDecorateOpen] = useState(false);
+  const [mobileEditing, setMobileEditing] = useState(false);
   const [aiFocusTrigger, setAiFocusTrigger] = useState(0);
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
@@ -86,7 +97,13 @@ export function JournalEditorPage({
       .then((full) => {
         if (!active) return;
         setActivePage(full);
-        onThemeChange(full.decoration.theme);
+        const firstBlock = full.content.blocks[0];
+        const isFreshUntitled =
+          full.title.startsWith('Untitled') &&
+          full.content.blocks.length === 1 &&
+          firstBlock?.type === 'paragraph' &&
+          firstBlock.text.trim() === '';
+        setMobileEditing(isFreshUntitled);
         setSaveStatus('saved');
       })
       .catch((err) => {
@@ -100,7 +117,7 @@ export function JournalEditorPage({
     return () => {
       active = false;
     };
-  }, [pageId, onThemeChange]);
+  }, [pageId]);
 
   // Cmd/Ctrl + J focuses inline Page AI
   useEffect(() => {
@@ -180,14 +197,11 @@ export function JournalEditorPage({
       setActivePage((prev) => {
         if (!prev) return prev;
         const next = updater(prev);
-        if (next.decoration.theme !== prev.decoration.theme) {
-          onThemeChange(next.decoration.theme);
-        }
         scheduleSave(next);
         return next;
       });
     },
-    [scheduleSave, onThemeChange]
+    [scheduleSave]
   );
 
   const handleUploadMedia = async (file: File): Promise<MediaAsset> => {
@@ -199,7 +213,10 @@ export function JournalEditorPage({
     return asset;
   };
 
-  const handleUploadCover = async (file: File) => {
+  const handleUploadCover = async (
+    file: File,
+    aspectRatio: CoverAspectRatio
+  ) => {
     try {
       const asset = await handleUploadMedia(file);
       mutateActivePage((prev) => ({
@@ -210,6 +227,7 @@ export function JournalEditorPage({
             type: 'image',
             value: asset.storagePath,
             mediaId: asset.id,
+            aspectRatio,
           },
         },
       }));
@@ -218,16 +236,41 @@ export function JournalEditorPage({
     }
   };
 
+  const handleUploadIcon = async (
+    file: File,
+    ratio: '1:1' | '4:3' | '3:4' | '16:9'
+  ) => {
+    try {
+      const asset = await handleUploadMedia(file);
+      mutateActivePage((prev) => ({
+        ...prev,
+        decoration: {
+          ...prev.decoration,
+          icon: asset.storagePath,
+          iconMediaId: asset.id,
+          iconRatio: ratio,
+        },
+      }));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Icon upload failed');
+    }
+  };
+
   const handleDeleteMedia = async (mediaId: MediaId) => {
     try {
       await deleteMedia(mediaId);
       setActivePage((prev) => {
         if (!prev) return prev;
-        const nextDecoration: PageDecoration =
-          prev.decoration.cover.type === 'image' &&
+        const nextDecoration: PageDecoration = {
+          ...prev.decoration,
+          ...(prev.decoration.cover.type === 'image' &&
           prev.decoration.cover.mediaId === mediaId
-            ? { ...prev.decoration, cover: { type: 'none' } }
-            : prev.decoration;
+            ? { cover: { type: 'none' } }
+            : {}),
+          ...(prev.decoration.iconMediaId === mediaId
+            ? { icon: '📓', iconMediaId: undefined, iconRatio: '1:1' }
+            : {}),
+        };
         const next: JournalPage = {
           ...prev,
           decoration: nextDecoration,
@@ -285,6 +328,7 @@ export function JournalEditorPage({
       .map((l) => l.trim())
       .filter(Boolean);
     if (lines.length === 0) return;
+    if (layout.mode === 'phone') setMobileEditing(true);
     mutateActivePage((prev) => ({
       ...prev,
       content: {
@@ -298,6 +342,7 @@ export function JournalEditorPage({
   };
 
   const handleInsertAiCallout = (text: string) => {
+    if (layout.mode === 'phone') setMobileEditing(true);
     const callout = createBlock('callout', text.trim());
     mutateActivePage((prev) => ({
       ...prev,
@@ -312,42 +357,64 @@ export function JournalEditorPage({
     ? FONT_CLASSES[activePage.decoration.font].className
     : 'font-sans';
 
+  const isReadOnly = layout.mode === 'phone' && !mobileEditing;
+
+  const contentPadding =
+    layout.mode === 'phone'
+      ? 'px-4'
+      : layout.mode === 'tablet'
+        ? 'px-8'
+        : 'px-12';
+
   return (
     <div className="flex-1 flex min-w-0 h-full bg-canvas text-ink">
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        {/* Quiet Single-Palette Top Bar */}
-        <header className="h-12 shrink-0 px-3 sm:px-4 border-b border-line bg-canvas flex items-center justify-between gap-3">
+        {/* Responsive Top Bar (Phone: compact, Tablet: medium, Desktop: full) */}
+        <header className="h-12 shrink-0 px-3 sm:px-4 border-b border-line bg-canvas flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label="Toggle sidebar"
-              title="Toggle sidebar"
-              className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors shrink-0"
-            >
-              <PanelLeft className="w-4 h-4" />
-            </button>
+            {layout.mode !== 'phone' && (
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                aria-label="Toggle pages menu"
+                title="Pages"
+                className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+                {layout.mode === 'tablet' && (
+                  <span className="text-xs font-medium">Pages</span>
+                )}
+              </button>
+            )}
 
             <nav
               aria-label="Page hierarchy"
               className="flex items-center gap-1 text-xs sm:text-sm min-w-0 overflow-hidden"
             >
-              {breadcrumbs.map((crumb) => (
-                <div key={crumb.id} className="flex items-center gap-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/page/${crumb.id}`)}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors truncate max-w-[130px]"
+              {layout.mode !== 'phone' &&
+                breadcrumbs.map((crumb) => (
+                  <div
+                    key={crumb.id}
+                    className="flex items-center gap-1 min-w-0"
                   >
-                    <span aria-hidden="true">{crumb.icon}</span>
-                    <span className="truncate">{crumb.title}</span>
-                  </button>
-                  <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/page/${crumb.id}`)}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors truncate max-w-[130px]"
+                    >
+                      <PageIcon icon={crumb.icon} size="xs" />
+                      <span className="truncate">{crumb.title}</span>
+                    </button>
+                    <ChevronRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
+                  </div>
+                ))}
               {activePage && (
                 <div className="flex items-center gap-1.5 font-medium text-ink truncate">
-                  <span aria-hidden="true">{activePage.decoration.icon}</span>
+                  <PageIcon
+                    icon={activePage.decoration.icon}
+                    ratio={activePage.decoration.iconRatio}
+                    size="xs"
+                  />
                   <span className="truncate">
                     {activePage.title || 'Untitled'}
                   </span>
@@ -357,24 +424,52 @@ export function JournalEditorPage({
           </div>
 
           {activePage && (
-            <div className="flex items-center gap-1 shrink-0">
-              <span className="hidden md:inline-flex items-center gap-1 text-xs text-ink-subtle mr-2">
-                {saveStatus === 'saving' && (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Saving...</span>
-                  </>
-                )}
-                {saveStatus === 'saved' && (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-accent" />
-                    <span>Saved</span>
-                  </>
-                )}
-                {saveStatus === 'error' && (
-                  <span className="text-danger">Save error</span>
-                )}
-              </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {layout.mode !== 'phone' && (
+                <span className="inline-flex items-center gap-1 text-xs text-ink-subtle mr-1">
+                  {saveStatus === 'saving' && (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  )}
+                  {saveStatus === 'saved' && (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-accent" />
+                      <span>Saved</span>
+                    </>
+                  )}
+                  {saveStatus === 'error' && (
+                    <span className="text-danger">Save error</span>
+                  )}
+                </span>
+              )}
+
+              {/* Mobile Edit Mode Toggle on Top Bar */}
+              {layout.mode === 'phone' && (
+                <button
+                  type="button"
+                  onClick={() => setMobileEditing((v) => !v)}
+                  aria-pressed={mobileEditing}
+                  className={`inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 ${
+                    mobileEditing
+                      ? 'bg-accent text-accent-ink hover:bg-accent-hover'
+                      : 'border border-line bg-surface text-ink hover:bg-surface-hover'
+                  }`}
+                >
+                  {mobileEditing ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Done</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </>
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
@@ -386,7 +481,7 @@ export function JournalEditorPage({
                     isFavorite: !prev.isFavorite,
                   }))
                 }
-                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
+                className="min-h-9 min-w-9 flex items-center justify-center rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
               >
                 <Star
                   className={`w-4 h-4 ${
@@ -397,49 +492,54 @@ export function JournalEditorPage({
                 />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setAiFocusTrigger((n) => n + 1)}
-                title="Ask Page AI (Ctrl/Cmd + J)"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-accent" />
-                <span className="hidden sm:inline">Ask AI</span>
-              </button>
+              {/* Tablet & Desktop actions live in the top bar; Phone uses bottom nav */}
+              {layout.mode !== 'phone' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAiFocusTrigger((n) => n + 1)}
+                    title="Ask Page AI (Ctrl/Cmd + J)"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors duration-150"
+                  >
+                    <MessageSquareText className="w-3.5 h-3.5 text-accent" />
+                    <span>Ask AI</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => setJsonModalOpen(true)}
-                title="Inspect JSON"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-              >
-                <Braces className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">JSON</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => setJsonModalOpen(true)}
+                    title="Inspect JSON"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
+                  >
+                    <Braces className="w-3.5 h-3.5" />
+                    {layout.mode === 'desktop' && <span>JSON</span>}
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => setDecorateOpen((v) => !v)}
-                title="Decorate page"
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  decorateOpen
-                    ? 'bg-accent-soft text-accent'
-                    : 'text-ink-muted hover:text-ink hover:bg-surface-hover'
-                }`}
-              >
-                <Palette className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Style</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => setDecorateOpen((v) => !v)}
+                    title="Style page"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      decorateOpen
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-muted hover:text-ink hover:bg-surface-hover'
+                    }`}
+                  >
+                    <Palette className="w-3.5 h-3.5" />
+                    <span>Style</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                aria-label="Open settings"
-                title="Settings"
-                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    aria-label="Open settings"
+                    title="Settings"
+                    className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </header>
@@ -468,6 +568,7 @@ export function JournalEditorPage({
             <>
               <PageHeader
                 page={activePage}
+                readOnly={isReadOnly}
                 onChangeTitle={(title) =>
                   mutateActivePage((prev) => ({ ...prev, title }))
                 }
@@ -478,11 +579,12 @@ export function JournalEditorPage({
                   mutateActivePage((prev) => ({ ...prev, decoration }))
                 }
                 onUploadCover={handleUploadCover}
+                onUploadIcon={handleUploadIcon}
                 onOpenDecorate={() => setDecorateOpen(true)}
               />
 
               <div
-                className={`mx-auto px-6 sm:px-12 ${
+                className={`mx-auto ${contentPadding} ${
                   activePage.decoration.width === 'wide'
                     ? 'max-w-[960px]'
                     : 'max-w-[700px]'
@@ -503,14 +605,16 @@ export function JournalEditorPage({
                   <div className="mb-6 space-y-2">
                     <div className="flex items-center justify-between text-xs font-medium text-ink-subtle">
                       <span>Sub-pages ({childPages.length})</span>
-                      <button
-                        type="button"
-                        onClick={() => void handleCreateSubpage()}
-                        className="inline-flex items-center gap-1 hover:text-accent transition-colors"
-                      >
-                        <FilePlus2 className="w-3.5 h-3.5" />
-                        <span>New sub-page</span>
-                      </button>
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCreateSubpage()}
+                          className="inline-flex items-center gap-1 hover:text-accent transition-colors"
+                        >
+                          <FilePlus2 className="w-3.5 h-3.5" />
+                          <span>New sub-page</span>
+                        </button>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {childPages.map((child) => (
@@ -520,7 +624,11 @@ export function JournalEditorPage({
                           onClick={() => navigate(`/page/${child.id}`)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-surface/70 hover:bg-surface-hover text-xs font-medium text-ink transition-colors"
                         >
-                          <span aria-hidden="true">{child.decoration.icon}</span>
+                          <PageIcon
+                            icon={child.decoration.icon}
+                            ratio={child.decoration.iconRatio}
+                            size="xs"
+                          />
                           <span>{child.title || 'Untitled'}</span>
                           <ChevronRight className="w-3.5 h-3.5 text-ink-subtle" />
                         </button>
@@ -531,6 +639,7 @@ export function JournalEditorPage({
 
                 <BlockEditor
                   content={activePage.content}
+                  readOnly={isReadOnly}
                   onChange={(content: PageContent) =>
                     mutateActivePage((prev) => ({ ...prev, content }))
                   }
@@ -546,6 +655,59 @@ export function JournalEditorPage({
             </div>
           )}
         </main>
+
+        {/* Phone Bottom Navigation Bar (44px+ touch targets, <= 5 actions) */}
+        {layout.showBottomNav && activePage && (
+          <nav
+            aria-label="Mobile actions"
+            className="shrink-0 border-t border-line bg-sidebar px-2 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1"
+          >
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              className="min-h-11 flex flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-surface-hover"
+            >
+              <PanelLeft className="w-4 h-4" />
+              <span>Pages</span>
+            </button>
+            <button
+              type="button"
+              onClick={onCreatePage}
+              className="min-h-11 flex flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-surface-hover"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiFocusTrigger((n) => n + 1)}
+              className="min-h-11 flex flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium text-accent hover:bg-accent-soft"
+            >
+              <MessageSquareText className="w-4 h-4" />
+              <span>AI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDecorateOpen((v) => !v)}
+              className={`min-h-11 flex flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium ${
+                decorateOpen
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-hover'
+              }`}
+            >
+              <Palette className="w-4 h-4" />
+              <span>Style</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="min-h-11 flex flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-surface-hover"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Settings</span>
+            </button>
+          </nav>
+        )}
       </div>
 
       {/* Right Decoration Panel & JSON Modal */}
@@ -553,13 +715,16 @@ export function JournalEditorPage({
         <>
           <DecorationPanel
             open={decorateOpen}
+            activeTheme={activeTheme}
             decoration={activePage.decoration}
             media={activePage.media}
             onClose={() => setDecorateOpen(false)}
             onChange={(decoration) =>
               mutateActivePage((prev) => ({ ...prev, decoration }))
             }
+            onChangeGlobalTheme={onChangeGlobalTheme}
             onUploadCover={handleUploadCover}
+            onUploadIcon={handleUploadIcon}
             onDeleteMedia={handleDeleteMedia}
           />
 

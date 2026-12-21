@@ -116,7 +116,13 @@ Every page is persisted and exchanged in JSON with two structured JSON payloads:
 - `cover.type`: `"none" | "gradient" | "solid" | "image"` (when `"image"`, `value` is `/media/<id>/<filename>` and `mediaId` links to `media.id`).
 - `font`: `"sans" | "serif" | "mono"`.
 - `width`: `"standard" | "wide"`.
-- `theme`: `"default" | "warm-paper" | "sage" | "lavender" | "midnight"`.
+- `theme`: 15 curated single-palette themes — 10 light (`"default"`, `"warm-paper"`, `"sage"`, `"lavender"`, `"sandstone"`, `"moss"`, `"ocean"`, `"terracotta"`, `"newsprint"`, `"nordic"`) and 5 dark (`"midnight"`, `"charcoal"`, `"forest-night"`, `"espresso"`, `"abyss"`).
+
+### 3.3 Responsive Viewport Schema (`ResponsiveLayoutSchema`)
+Tamara resolves viewport width dynamically into 3 distinct layout modes (`data-viewport="phone|tablet|desktop"`):
+- **`phone` (`<= 639px`)**: Slide-over sidebar drawer, full-screen style sheet & settings modal, 1-column Kanban & stacked Gantt rows, compact top bar + 5-action bottom navigation bar (44px+ touch targets).
+- **`tablet` (`640px – 1023px`)**: Collapsible overlay sidebar & overlay right style drawer, 2-column Kanban reflow, side-by-side Gantt timeline, medium `px-8` margins.
+- **`desktop` (`>= 1024px`)**: Pinned side-by-side sidebar, docked right style panel, 3-column Kanban, full top bar + ancestor breadcrumbs, `px-12` margins.
 
 ### 3.2 `PageContent` (`content_json`)
 ```json

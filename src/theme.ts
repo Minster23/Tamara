@@ -8,34 +8,119 @@ import type {
 
 export interface ThemeStyle {
   label: string;
+  group: 'light' | 'dark';
   swatch: string;
+  accentDot: string;
   isDark: boolean;
 }
 
 export const THEME_STYLES: Record<PageTheme, ThemeStyle> = {
+  // 10 Light / Paper themes
   default: {
-    label: 'Paper Light',
-    swatch: 'bg-[#FCFDFF] border-[#DCE1EA]',
+    label: 'Paper',
+    group: 'light',
+    swatch: 'bg-[#F8FAFC] border-[#CBD5E1]',
+    accentDot: 'bg-[#0F766E]',
     isDark: false,
   },
   'warm-paper': {
-    label: 'Warm Linen',
-    swatch: 'bg-[#F8F6F1] border-[#DDD7CB]',
+    label: 'Linen',
+    group: 'light',
+    swatch: 'bg-[#F9F8F4] border-[#D1CCC0]',
+    accentDot: 'bg-[#0F766E]',
     isDark: false,
   },
   sage: {
-    label: 'Mist Sage',
-    swatch: 'bg-[#F3F7F5] border-[#D3DFD9]',
+    label: 'Mineral',
+    group: 'light',
+    swatch: 'bg-[#F4F7F6] border-[#BCCEC8]',
+    accentDot: 'bg-[#0F766E]',
     isDark: false,
   },
   lavender: {
-    label: 'Soft Slate',
-    swatch: 'bg-[#F5F6FA] border-[#D8DCE9]',
+    label: 'Chalk',
+    group: 'light',
+    swatch: 'bg-[#F4F5F7] border-[#C4CAD6]',
+    accentDot: 'bg-[#334155]',
     isDark: false,
   },
+  sandstone: {
+    label: 'Sandstone',
+    group: 'light',
+    swatch: 'bg-[#FAF6F0] border-[#D0C0AA]',
+    accentDot: 'bg-[#B45309]',
+    isDark: false,
+  },
+  moss: {
+    label: 'Botanical',
+    group: 'light',
+    swatch: 'bg-[#F6F7F2] border-[#C2CCB0]',
+    accentDot: 'bg-[#3F6212]',
+    isDark: false,
+  },
+  ocean: {
+    label: 'Harbor',
+    group: 'light',
+    swatch: 'bg-[#F3F8FA] border-[#B4CFD9]',
+    accentDot: 'bg-[#0E7490]',
+    isDark: false,
+  },
+  terracotta: {
+    label: 'Oxblood',
+    group: 'light',
+    swatch: 'bg-[#FAF6F5] border-[#CEBBB6]',
+    accentDot: 'bg-[#7F1D1D]',
+    isDark: false,
+  },
+  newsprint: {
+    label: 'Newsprint',
+    group: 'light',
+    swatch: 'bg-[#F3F2EE] border-[#B8B4A8]',
+    accentDot: 'bg-[#18181B]',
+    isDark: false,
+  },
+  nordic: {
+    label: 'Nordic',
+    group: 'light',
+    swatch: 'bg-[#F4F7FA] border-[#B5C7D9]',
+    accentDot: 'bg-[#1D4E5F]',
+    isDark: false,
+  },
+
+  // 5 Dark themes
   midnight: {
-    label: 'Midnight Ink',
-    swatch: 'bg-[#171B24] border-[#313847]',
+    label: 'Ink Dark',
+    group: 'dark',
+    swatch: 'bg-[#0F1419] border-[#334352]',
+    accentDot: 'bg-[#2DD4BF]',
+    isDark: true,
+  },
+  charcoal: {
+    label: 'Graphite',
+    group: 'dark',
+    swatch: 'bg-[#141416] border-[#3F3F46]',
+    accentDot: 'bg-[#E4E4E7]',
+    isDark: true,
+  },
+  'forest-night': {
+    label: 'Pine Night',
+    group: 'dark',
+    swatch: 'bg-[#0E1714] border-[#304D42]',
+    accentDot: 'bg-[#6EE7B7]',
+    isDark: true,
+  },
+  espresso: {
+    label: 'Espresso',
+    group: 'dark',
+    swatch: 'bg-[#171311] border-[#463B34]',
+    accentDot: 'bg-[#E09F5A]',
+    isDark: true,
+  },
+  abyss: {
+    label: 'Deep Sea',
+    group: 'dark',
+    swatch: 'bg-[#0D161C] border-[#2E4758]',
+    accentDot: 'bg-[#5EEAD4]',
     isDark: true,
   },
 };
@@ -46,49 +131,49 @@ export const FONT_CLASSES: Record<PageFont, { label: string; className: string }
   mono: { label: 'Mono', className: 'font-mono' },
 };
 
-// Restrained single-palette tonal covers (no loud rainbow gradients)
+// Compliant single-palette tonal covers (zero purple/indigo/cyan-blue slop gradients)
 export const COVER_GRADIENTS = [
-  { name: 'Morning Mist', value: 'from-slate-100 via-slate-200 to-blue-100' },
-  { name: 'Cobalt Wash', value: 'from-slate-200 via-indigo-100 to-slate-100' },
-  { name: 'Deep Slate', value: 'from-slate-700 via-slate-800 to-slate-900' },
-  { name: 'Steel Horizon', value: 'from-slate-300 via-slate-200 to-zinc-100' },
-  { name: 'Twilight Ink', value: 'from-slate-800 via-indigo-950 to-slate-900' },
-  { name: 'Quiet Cloud', value: 'from-zinc-100 via-slate-100 to-slate-200' },
+  { name: 'Sea Mist', value: 'from-[#E6F4F1] to-[#F1F5F9]' },
+  { name: 'Deep Tide', value: 'from-[#0F766E] to-[#134E4A]' },
+  { name: 'Slate Wash', value: 'from-[#E2E8F0] to-[#F8FAFC]' },
+  { name: 'Charcoal', value: 'from-[#1E293B] to-[#0F172A]' },
+  { name: 'Warm Stone', value: 'from-[#E7E5E4] to-[#F5F5F4]' },
+  { name: 'Pine Shadow', value: 'from-[#115E59] to-[#0F172A]' },
 ] as const;
 
 export const COVER_SOLIDS = [
-  { name: 'Soft Mist', value: 'bg-slate-200' },
-  { name: 'Steel', value: 'bg-slate-400' },
-  { name: 'Slate', value: 'bg-slate-700' },
-  { name: 'Ink', value: 'bg-slate-900' },
-  { name: 'Cobalt', value: 'bg-[#335CD6]' },
-  { name: 'Deep Navy', value: 'bg-[#1E2B4A]' },
+  { name: 'Cloud', value: 'bg-[#E2E8F0]' },
+  { name: 'Stone', value: 'bg-[#CBD5E1]' },
+  { name: 'Teal Mist', value: 'bg-[#CCFBF1]' },
+  { name: 'Deep Teal', value: 'bg-[#0F766E]' },
+  { name: 'Slate', value: 'bg-[#334155]' },
+  { name: 'Obsidian', value: 'bg-[#0F172A]' },
 ] as const;
 
 export const ICON_PRESETS = [
-  '📓', '📝', '✨', '🌿', '☀️', '🌙', '☕', '🪴',
-  '📚', '💭', '🎯', '🏔️', '🌊', '🎵', '📌', '🗂️',
+  '📓', '📝', '🌿', '☀️', '🌙', '☕', '🪴', '📚',
+  '💭', '🎯', '🏔️', '🌊', '🎵', '📌', '🗂️', '🧭',
 ] as const;
 
 export const MOOD_META: Record<Mood, { emoji: string; label: string }> = {
-  calm: { emoji: '😌', label: 'Calm' },
-  happy: { emoji: '😊', label: 'Happy' },
-  focused: { emoji: '🎯', label: 'Focused' },
-  grateful: { emoji: '🙏', label: 'Grateful' },
-  reflective: { emoji: '🪞', label: 'Reflective' },
-  energized: { emoji: '⚡', label: 'Energized' },
-  tired: { emoji: '🌙', label: 'Tired' },
+  calm: { emoji: '', label: 'Calm' },
+  happy: { emoji: '', label: 'Upbeat' },
+  focused: { emoji: '', label: 'Focused' },
+  grateful: { emoji: '', label: 'Grateful' },
+  reflective: { emoji: '', label: 'Reflective' },
+  energized: { emoji: '', label: 'Energized' },
+  tired: { emoji: '', label: 'Low energy' },
 };
 
 export const TEXT_COLOR_CLASSES: Record<TextColor, string> = {
   default: 'text-ink',
   gray: 'text-ink-muted',
-  brown: 'text-stone-600',
-  orange: 'text-amber-700',
-  amber: 'text-amber-600',
-  green: 'text-emerald-700',
+  brown: 'text-ink-muted',
+  orange: 'text-[#B45309]',
+  amber: 'text-[#B45309]',
+  green: 'text-accent',
   blue: 'text-accent',
-  purple: 'text-indigo-600',
+  purple: 'text-ink',
   rose: 'text-danger',
 };
 
@@ -96,10 +181,10 @@ export const BG_COLOR_CLASSES: Record<BgColor, string> = {
   none: '',
   gray: 'bg-surface',
   brown: 'bg-surface',
-  orange: 'bg-accent-soft/70',
+  orange: 'bg-surface',
   amber: 'bg-accent-soft',
-  green: 'bg-surface',
+  green: 'bg-accent-soft',
   blue: 'bg-accent-soft',
-  purple: 'bg-accent-soft/80',
+  purple: 'bg-surface',
   rose: 'bg-danger-soft',
 };

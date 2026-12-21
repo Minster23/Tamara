@@ -1,38 +1,39 @@
 @import "tailwindcss";
 
 /*
- * Tamara — Single-Palette Design System (Tailwind CSS v4 @theme + OKLCH)
- * Anchored to one calm architectural Slate-Cobalt hue (255) for high readability,
- * low visual noise, and WCAG AA contrast across every surface and modal.
+ * Tamara — Anti-Slop Single-Palette Design System (15 Themes)
+ * Every theme pairs a cohesive neutral/tonal surface with 1 contrast-certified accent.
+ * Zero purple/indigo defaults, zero glassmorphism blur, zero background grids.
  */
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Newsreader", ui-serif, Georgia, Cambria, serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, Cambria, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: oklch(99.2% 0.003 255);
-  --color-sidebar: oklch(97.2% 0.006 255);
-  --color-surface: oklch(95.4% 0.008 255);
-  --color-surface-hover: oklch(92.4% 0.011 255);
-  --color-elevated: oklch(100% 0 0);
+  --color-canvas: #F8FAFC;
+  --color-sidebar: #F1F5F9;
+  --color-surface: #EEF2F6;
+  --color-surface-hover: #E2E8F0;
+  --color-elevated: #FFFFFF;
 
-  --color-ink: oklch(20% 0.018 255);
-  --color-ink-muted: oklch(46% 0.016 255);
-  --color-ink-subtle: oklch(60% 0.014 255);
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748B;
 
-  --color-line: oklch(89.5% 0.01 255);
-  --color-line-strong: oklch(81% 0.014 255);
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
 
-  --color-accent: oklch(46% 0.13 255);
-  --color-accent-hover: oklch(40% 0.13 255);
-  --color-accent-soft: oklch(94.5% 0.032 255);
-  --color-accent-ink: oklch(99% 0.003 255);
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-soft: #E6F4F1;
+  --color-accent-ink: #FFFFFF;
 
-  --color-danger: oklch(54% 0.17 22);
-  --color-danger-soft: oklch(95% 0.03 22);
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEE2E2;
 
-  --animate-fade-in: fade-in 160ms ease-out;
-  --animate-scale-in: scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-scale-in: scale-in 180ms ease-out;
 
   @keyframes fade-in {
     from {
@@ -46,101 +47,297 @@
   @keyframes scale-in {
     from {
       opacity: 0;
-      transform: translateY(6px) scale(0.985);
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
     }
   }
 }
 
-/* Harmonized single-palette tonal variations */
+/* ---------------- 10 LIGHT / PAPER THEMES ---------------- */
+
+/* 1. Paper (Default) */
 [data-theme="default"] {
-  --color-canvas: oklch(99.2% 0.003 255);
-  --color-sidebar: oklch(97.2% 0.006 255);
-  --color-surface: oklch(95.4% 0.008 255);
-  --color-surface-hover: oklch(92.4% 0.011 255);
-  --color-elevated: oklch(100% 0 0);
-  --color-ink: oklch(20% 0.018 255);
-  --color-ink-muted: oklch(46% 0.016 255);
-  --color-ink-subtle: oklch(60% 0.014 255);
-  --color-line: oklch(89.5% 0.01 255);
-  --color-line-strong: oklch(81% 0.014 255);
-  --color-accent: oklch(46% 0.13 255);
-  --color-accent-hover: oklch(40% 0.13 255);
-  --color-accent-soft: oklch(94.5% 0.032 255);
-  --color-accent-ink: oklch(99% 0.003 255);
+  --color-canvas: #F8FAFC;
+  --color-sidebar: #F1F5F9;
+  --color-surface: #EEF2F6;
+  --color-surface-hover: #E2E8F0;
+  --color-elevated: #FFFFFF;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748B;
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-soft: #E6F4F1;
+  --color-accent-ink: #FFFFFF;
 }
 
+/* 2. Linen */
 [data-theme="warm-paper"] {
-  --color-canvas: oklch(97.8% 0.008 82);
-  --color-sidebar: oklch(95.6% 0.01 82);
-  --color-surface: oklch(93.4% 0.012 82);
-  --color-surface-hover: oklch(90.4% 0.015 82);
-  --color-elevated: oklch(99% 0.005 82);
-  --color-ink: oklch(22% 0.016 70);
-  --color-ink-muted: oklch(46% 0.016 70);
-  --color-ink-subtle: oklch(60% 0.014 70);
-  --color-line: oklch(87.5% 0.014 82);
-  --color-line-strong: oklch(79% 0.018 82);
-  --color-accent: oklch(42% 0.08 255);
-  --color-accent-hover: oklch(36% 0.08 255);
-  --color-accent-soft: oklch(92% 0.02 255);
-  --color-accent-ink: oklch(99% 0.003 82);
+  --color-canvas: #F9F8F4;
+  --color-sidebar: #F2F0E9;
+  --color-surface: #EAE7DF;
+  --color-surface-hover: #DFDBD0;
+  --color-elevated: #FFFDF9;
+  --color-ink: #1C1917;
+  --color-ink-muted: #57534E;
+  --color-ink-subtle: #78716C;
+  --color-line: #E5E1D8;
+  --color-line-strong: #D1CCC0;
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-soft: #E3EFEA;
+  --color-accent-ink: #FFFFFF;
 }
 
+/* 3. Mineral */
 [data-theme="sage"] {
-  --color-canvas: oklch(97.6% 0.008 165);
-  --color-sidebar: oklch(95.4% 0.011 165);
-  --color-surface: oklch(93.2% 0.013 165);
-  --color-surface-hover: oklch(90% 0.016 165);
-  --color-elevated: oklch(99% 0.004 165);
-  --color-ink: oklch(21% 0.018 165);
-  --color-ink-muted: oklch(44% 0.018 165);
-  --color-ink-subtle: oklch(59% 0.014 165);
-  --color-line: oklch(87.5% 0.014 165);
-  --color-line-strong: oklch(79% 0.018 165);
-  --color-accent: oklch(43% 0.085 170);
-  --color-accent-hover: oklch(37% 0.085 170);
-  --color-accent-soft: oklch(92% 0.025 165);
-  --color-accent-ink: oklch(99% 0.004 165);
+  --color-canvas: #F4F7F6;
+  --color-sidebar: #EBF1EF;
+  --color-surface: #E2EBE8;
+  --color-surface-hover: #D4E1DD;
+  --color-elevated: #FAFDFC;
+  --color-ink: #0F2320;
+  --color-ink-muted: #3F5A55;
+  --color-ink-subtle: #5C7772;
+  --color-line: #D5E2DE;
+  --color-line-strong: #BCCEC8;
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-soft: #D9EFEA;
+  --color-accent-ink: #FFFFFF;
 }
 
+/* 4. Chalk */
 [data-theme="lavender"] {
-  --color-canvas: oklch(97.8% 0.008 275);
-  --color-sidebar: oklch(95.6% 0.011 275);
-  --color-surface: oklch(93.4% 0.014 275);
-  --color-surface-hover: oklch(90.4% 0.017 275);
-  --color-elevated: oklch(99.2% 0.004 275);
-  --color-ink: oklch(21% 0.02 275);
-  --color-ink-muted: oklch(46% 0.02 275);
-  --color-ink-subtle: oklch(60% 0.016 275);
-  --color-line: oklch(88% 0.015 275);
-  --color-line-strong: oklch(80% 0.02 275);
-  --color-accent: oklch(46% 0.12 270);
-  --color-accent-hover: oklch(40% 0.12 270);
-  --color-accent-soft: oklch(93% 0.03 275);
-  --color-accent-ink: oklch(99% 0.004 275);
+  --color-canvas: #F4F5F7;
+  --color-sidebar: #ECEEF2;
+  --color-surface: #E3E6EC;
+  --color-surface-hover: #D5DAE3;
+  --color-elevated: #FBFCFD;
+  --color-ink: #111827;
+  --color-ink-muted: #4B5563;
+  --color-ink-subtle: #6B7280;
+  --color-line: #DCE0E8;
+  --color-line-strong: #C4CAD6;
+  --color-accent: #334155;
+  --color-accent-hover: #1E293B;
+  --color-accent-soft: #E2E8F0;
+  --color-accent-ink: #FFFFFF;
 }
 
+/* 5. Sandstone */
+[data-theme="sandstone"] {
+  --color-canvas: #FAF6F0;
+  --color-sidebar: #F3ECE2;
+  --color-surface: #ECE3D6;
+  --color-surface-hover: #E1D5C3;
+  --color-elevated: #FFFCF7;
+  --color-ink: #292018;
+  --color-ink-muted: #665645;
+  --color-ink-subtle: #84725E;
+  --color-line: #E5D9C9;
+  --color-line-strong: #D0C0AA;
+  --color-accent: #B45309;
+  --color-accent-hover: #92400E;
+  --color-accent-soft: #F7E8D4;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* 6. Botanical */
+[data-theme="moss"] {
+  --color-canvas: #F6F7F2;
+  --color-sidebar: #EEF0E6;
+  --color-surface: #E5E9DB;
+  --color-surface-hover: #D8DEC9;
+  --color-elevated: #FCFDF9;
+  --color-ink: #1A2414;
+  --color-ink-muted: #4B5B40;
+  --color-ink-subtle: #68785C;
+  --color-line: #DCE2CE;
+  --color-line-strong: #C2CCB0;
+  --color-accent: #3F6212;
+  --color-accent-hover: #365314;
+  --color-accent-soft: #E7F0D6;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* 7. Harbor */
+[data-theme="ocean"] {
+  --color-canvas: #F3F8FA;
+  --color-sidebar: #E9F2F5;
+  --color-surface: #E0ECF0;
+  --color-surface-hover: #D0E2E8;
+  --color-elevated: #FAFDFF;
+  --color-ink: #0C232C;
+  --color-ink-muted: #3C5D6B;
+  --color-ink-subtle: #5A7B89;
+  --color-line: #D2E3EA;
+  --color-line-strong: #B4CFD9;
+  --color-accent: #0E7490;
+  --color-accent-hover: #155E75;
+  --color-accent-soft: #D9EFF5;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* 8. Oxblood */
+[data-theme="terracotta"] {
+  --color-canvas: #FAF6F5;
+  --color-sidebar: #F3ECEA;
+  --color-surface: #EBE2DF;
+  --color-surface-hover: #DFD2CE;
+  --color-elevated: #FFFCFB;
+  --color-ink: #261615;
+  --color-ink-muted: #664C49;
+  --color-ink-subtle: #856966;
+  --color-line: #E5D7D4;
+  --color-line-strong: #CEBBB6;
+  --color-accent: #7F1D1D;
+  --color-accent-hover: #651717;
+  --color-accent-soft: #F6E2E2;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* 9. Newsprint */
+[data-theme="newsprint"] {
+  --color-canvas: #F3F2EE;
+  --color-sidebar: #EAE8E2;
+  --color-surface: #E1DFD8;
+  --color-surface-hover: #D4D1C8;
+  --color-elevated: #F9F8F5;
+  --color-ink: #18181B;
+  --color-ink-muted: #52525B;
+  --color-ink-subtle: #71717A;
+  --color-line: #D6D3C9;
+  --color-line-strong: #B8B4A8;
+  --color-accent: #18181B;
+  --color-accent-hover: #27272A;
+  --color-accent-soft: #E4E4E7;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* 10. Nordic */
+[data-theme="nordic"] {
+  --color-canvas: #F4F7FA;
+  --color-sidebar: #EBF0F5;
+  --color-surface: #E1E8F0;
+  --color-surface-hover: #D2DCE8;
+  --color-elevated: #FBFCFE;
+  --color-ink: #102130;
+  --color-ink-muted: #425B70;
+  --color-ink-subtle: #60788D;
+  --color-line: #D4DFEA;
+  --color-line-strong: #B5C7D9;
+  --color-accent: #1D4E5F;
+  --color-accent-hover: #163C49;
+  --color-accent-soft: #DCEBF0;
+  --color-accent-ink: #FFFFFF;
+}
+
+/* ---------------- 5 DARK THEMES ---------------- */
+
+/* 11. Ink Dark */
 [data-theme="midnight"] {
-  --color-canvas: oklch(16% 0.014 255);
-  --color-sidebar: oklch(13.5% 0.014 255);
-  --color-surface: oklch(20.5% 0.016 255);
-  --color-surface-hover: oklch(25% 0.018 255);
-  --color-elevated: oklch(18.5% 0.015 255);
-  --color-ink: oklch(94% 0.008 255);
-  --color-ink-muted: oklch(72% 0.012 255);
-  --color-ink-subtle: oklch(56% 0.012 255);
-  --color-line: oklch(27% 0.016 255);
-  --color-line-strong: oklch(35% 0.018 255);
-  --color-accent: oklch(68% 0.12 255);
-  --color-accent-hover: oklch(74% 0.11 255);
-  --color-accent-soft: oklch(25% 0.04 255);
-  --color-accent-ink: oklch(14% 0.015 255);
-  --color-danger: oklch(68% 0.17 22);
-  --color-danger-soft: oklch(24% 0.05 22);
+  --color-canvas: #0F1419;
+  --color-sidebar: #0B0F13;
+  --color-surface: #182027;
+  --color-surface-hover: #222D36;
+  --color-elevated: #141B21;
+  --color-ink: #F1F5F9;
+  --color-ink-muted: #94A3B8;
+  --color-ink-subtle: #64748B;
+  --color-line: #24303B;
+  --color-line-strong: #334352;
+  --color-accent: #2DD4BF;
+  --color-accent-hover: #5EEAD4;
+  --color-accent-soft: #133132;
+  --color-accent-ink: #06211F;
+  --color-danger: #F87171;
+  --color-danger-soft: #3B1618;
+}
+
+/* 12. Graphite */
+[data-theme="charcoal"] {
+  --color-canvas: #141416;
+  --color-sidebar: #0E0E10;
+  --color-surface: #1E1E22;
+  --color-surface-hover: #28282D;
+  --color-elevated: #19191C;
+  --color-ink: #F4F4F5;
+  --color-ink-muted: #A1A1AA;
+  --color-ink-subtle: #71717A;
+  --color-line: #2A2A30;
+  --color-line-strong: #3F3F46;
+  --color-accent: #E4E4E7;
+  --color-accent-hover: #FFFFFF;
+  --color-accent-soft: #27272A;
+  --color-accent-ink: #141416;
+  --color-danger: #F87171;
+  --color-danger-soft: #3B1618;
+}
+
+/* 13. Pine Night */
+[data-theme="forest-night"] {
+  --color-canvas: #0E1714;
+  --color-sidebar: #0A110E;
+  --color-surface: #16241F;
+  --color-surface-hover: #1F322B;
+  --color-elevated: #121D19;
+  --color-ink: #ECFDF5;
+  --color-ink-muted: #96B5AA;
+  --color-ink-subtle: #628277;
+  --color-line: #21362E;
+  --color-line-strong: #304D42;
+  --color-accent: #6EE7B7;
+  --color-accent-hover: #A7F3D0;
+  --color-accent-soft: #14362B;
+  --color-accent-ink: #062018;
+  --color-danger: #F87171;
+  --color-danger-soft: #3B1618;
+}
+
+/* 14. Espresso */
+[data-theme="espresso"] {
+  --color-canvas: #171311;
+  --color-sidebar: #110E0C;
+  --color-surface: #231D1A;
+  --color-surface-hover: #2F2723;
+  --color-elevated: #1D1815;
+  --color-ink: #F7F3EF;
+  --color-ink-muted: #B6A89E;
+  --color-ink-subtle: #85766C;
+  --color-line: #312924;
+  --color-line-strong: #463B34;
+  --color-accent: #E09F5A;
+  --color-accent-hover: #EDB678;
+  --color-accent-soft: #332418;
+  --color-accent-ink: #1C120A;
+  --color-danger: #F87171;
+  --color-danger-soft: #3B1618;
+}
+
+/* 15. Deep Sea */
+[data-theme="abyss"] {
+  --color-canvas: #0D161C;
+  --color-sidebar: #091015;
+  --color-surface: #15232C;
+  --color-surface-hover: #1E303C;
+  --color-elevated: #111D24;
+  --color-ink: #F0F9FF;
+  --color-ink-muted: #93B0C2;
+  --color-ink-subtle: #617F91;
+  --color-line: #203340;
+  --color-line-strong: #2E4758;
+  --color-accent: #5EEAD4;
+  --color-accent-hover: #99F6E4;
+  --color-accent-soft: #13313B;
+  --color-accent-ink: #051F24;
+  --color-danger: #F87171;
+  --color-danger-soft: #3B1618;
 }
 
 @layer base {
@@ -179,7 +376,6 @@
   }
 }
 
-/* Subtle single-palette scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -190,10 +386,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--color-ink-subtle) 35%, transparent);
-  border-radius: 9999px;
+  background: var(--color-line-strong);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklch, var(--color-ink-subtle) 60%, transparent);
+  background: var(--color-ink-subtle);
 }

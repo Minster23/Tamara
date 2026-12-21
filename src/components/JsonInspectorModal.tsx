@@ -67,11 +67,11 @@ export function JsonInspectorModal({
       role="dialog"
       aria-modal="true"
       aria-label="Page JSON Inspector"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[82vh] flex flex-col rounded-2xl bg-elevated text-ink border border-line shadow-2xl overflow-hidden animate-scale-in"
+        className="w-full max-w-2xl max-h-[82vh] flex flex-col rounded-xl bg-elevated text-ink border border-line-strong shadow-lg overflow-hidden animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
