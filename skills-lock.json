@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "sqlite-database": {
+      "commit": "7b217551b3e92822c78f8c5167e6ed87243e4455",
+      "computedHash": "4dcc52d30d93c51b5f8c1328582bf799557e5a8182bacb75655bdd3d63b9d986",
+      "skillPath": "skills/sqlite-database/SKILL.md",
+      "source": "skills-on-ai/skills-on-ai",
+      "sourceType": "github"
+    },
+    "sqlite-db-developer": {
+      "commit": "9fbb0a6f96b1c92332ab34098defb139c4f2de7d",
+      "computedHash": "57967c26746a8b851d336c0b1588fbe97d5be74d669d80e4171de255bad518f5",
+      "skillPath": "development/sqlite-db-developer/SKILL.md",
+      "source": "mcroitor/agent-skills-library",
+      "sourceType": "github"
+    },
+    "sqlite-development": {
+      "commit": "9a276e9b7b0687fd1975a44faa856c54e8b85b53",
+      "computedHash": "a439ceaf95b3af199451ce267cdae8e140431cded1e0955242d87133c831fd95",
+      "skillPath": "skills/sqlite-development/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "4ec5abb7c8d48abd6dfea0c4acd9816b5e114ac4c8da9be0fdac68bed92e9abf",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "typescript-expert": {
+      "commit": "9a276e9b7b0687fd1975a44faa856c54e8b85b53",
+      "computedHash": "8fccc47e668cf498264ea6b74a85b361efd3ff0bd93fa43f9ffe7d78f6de036d",
+      "skillPath": "skills/typescript-expert/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
+    "typescript-pro": {
+      "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+      "computedHash": "d5c7d03bf9a6c525cb5c168021a9cbea34f2566f2481c2f3723bee0c7daa788d",
+      "skillPath": "plugin/skills/typescript-pro/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
